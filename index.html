@@ -61,6 +61,7 @@ a{color:var(--ac)}
 .login{max-width:360px;margin:9vh auto;padding:0 16px;text-align:center}.login img{width:120px;height:120px;border-radius:50%;margin-bottom:8px}.login input{width:100%;margin:6px 0 12px}.login label{display:block;text-align:left}
 details summary{cursor:pointer}
 
+.pgr{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:10px}.pgn{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.pgb{min-width:30px}.pgb.a{background:var(--bl);color:#fff;border-color:var(--bl)}.pgr select{min-height:28px;padding:2px 6px}
 /* ===== polish ===== */
 .brand{gap:12px;margin:0 0 14px;padding:4px 6px 16px;border-bottom:1px solid var(--bd)}
 .brand img{width:54px;height:54px;box-shadow:0 0 0 2px #1b3358,0 6px 16px #00000060}
@@ -286,9 +287,25 @@ async function pMach(){
  <select onchange="ST.ms=this.value;mTab()"><option value="all">ทุกสถานะ</option>${['Active','Inactive','Disposed'].map(c=>`<option ${ST.ms===c?'selected':''}>${c}</option>`).join('')}</select>
  <button onclick="mExport()">ส่งออก Excel</button>${isE()?'<button onclick="mImport()">นำเข้า Excel</button><button class="a" onclick="mEdit()">+ เพิ่มเครื่องจักร</button>':''}</div><div class="tw" id="mt"></div></div>`;mTab();
 }
-function mTab(){const q=ST.mq.toLowerCase();
+/* ---------- pagination ---------- */
+ST.pg={mach:0,plan:0,wo:0};ST.pgsig={};ST.ps=50;
+const PGREDRAW={mach:()=>mTab(),plan:()=>planDraw(),wo:()=>woDraw()};
+function pageOf(k,L,sig){if(ST.pgsig[k]!==sig){ST.pgsig[k]=sig;ST.pg[k]=0}const n=Math.max(1,Math.ceil(L.length/ST.ps));if(ST.pg[k]>=n)ST.pg[k]=n-1;const a=ST.pg[k]*ST.ps;return{rows:L.slice(a,a+ST.ps),html:pagerHtml(k,L.length)}}
+function setPage(k,n){ST.pg[k]=n;PGREDRAW[k]()}
+function setPS(k,v){ST.ps=+v;Object.keys(ST.pg).forEach(x=>ST.pg[x]=0);PGREDRAW[k]()}
+function pagerHtml(k,total){const n=Math.max(1,Math.ceil(total/ST.ps)),c=ST.pg[k],a=total?c*ST.ps+1:0,b=Math.min(total,(c+1)*ST.ps);
+ const set=new Set([0,n-1,c-2,c-1,c,c+1,c+2].filter(x=>x>=0&&x<n)),ps=[...set].sort((x,y)=>x-y);let btn='',prev=-1;
+ ps.forEach(x=>{if(prev>=0&&x-prev>1)btn+='<span class="mu">…</span>';btn+=`<button class="s pgb ${x===c?'a':''}" onclick="setPage('${k}',${x})">${x+1}</button>`;prev=x});
+ return`<div class="pgr"><span class="mu">แสดง ${a}–${b} จาก ${total} รายการ</span><span class="pgn"><button class="s pgb" ${c?'':'disabled'} onclick="setPage('${k}',${c-1})">‹ ก่อนหน้า</button>${btn}<button class="s pgb" ${c<n-1?'':'disabled'} onclick="setPage('${k}',${c+1})">ถัดไป ›</button></span><span class="mu">ต่อหน้า <select onchange="setPS('${k}',this.value)">${[25,50,100,200].map(x=>`<option ${ST.ps===x?'selected':''}>${x}</option>`).join('')}</select></span></div>`}
+function mTab(){const q=ST.mq.toLowerCase();let P;
  const L=C.machines.filter(m=>(ST.mc==='all'||(ST.mc==='none'?!m.machine_class:m.machine_class===ST.mc))&&(ST.ms==='all'||m.status===ST.ms)&&(!q||[m.machine_code,m.name,m.location,m.machine_type,m.cmms_object_id].join(' ').toLowerCase().includes(q)));
- $('mt').innerHTML=`<table><tr><th>Machine ID</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>ที่ตั้ง</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${L.slice(0,200).map(m=>`<tr><td>${esc(m.machine_id)}</td><td>${esc(m.machine_code)}</td><td>${esc(m.name)}</td><td>${esc(m.machine_type)}</td><td>${esc(m.location)}</td><td class="${m.machine_class||''}"><b>${m.machine_class||'-'}</b></td><td>${esc(tname(m.responsible_technician_id))}</td><td><span class="tag">${m.status}</span></td><td><button class="s" onclick="mView('${m.id}')">ดู</button> ${isE()?`<button class="s" onclick="mEdit('${m.id}')">แก้ไข</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="mu">ไม่พบข้อมูล</td></tr>'}</table><div class="mu" style="margin-top:6px">แสดง ${Math.min(L.length,200)} จาก ${L.length} (ทั้งหมด ${C.machines.length}) ${L.length>200?'— พิมพ์ค้นหาเพื่อแคบลง':''}</div>`}
+ P=pageOf('mach',L,ST.mq+'|'+ST.mc+'|'+ST.ms);
+ $('mt').innerHTML=`<table><tr><th>Machine ID</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>ที่ตั้ง</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(m=>`<tr><td>${esc(m.machine_id)}</td><td>${esc(m.machine_code)}</td><td>${esc(m.name)}</td><td>${esc(m.machine_type)}</td><td>${esc(m.location)}</td><td class="${m.machine_class||''}"><b>${m.machine_class||'-'}</b></td><td>${esc(tname(m.responsible_technician_id))}</td><td><span class="tag">${m.status}</span></td><td><button class="s" onclick="mView('${m.id}')">ดู</button> ${isE()?`<button class="s" onclick="mEdit('${m.id}')">แก้ไข</button> <button class="s d" onclick="mDel('${m.id}')">ลบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="mu">ไม่พบข้อมูล</td></tr>'}</table>${P.html}`}
+function mDel(id){const m=C.machines.find(x=>x.id===id);if(!m)return;
+ form('ลบเครื่องจักร '+m.machine_code,[['r','เหตุผลในการลบ *','textarea',null,1]],{},async o=>{
+  if(!o.r)return toast('ระบุเหตุผล',true);
+  if(!confirm('ยืนยันลบเครื่อง "'+m.machine_code+' '+m.name+'" ถาวร?\n(ลบได้เฉพาะเครื่องที่ยังไม่เคยมีแผน/ใบงาน/ประวัติใดๆ)'))return;
+  await Q(sb.rpc('delete_machine',{p_id:id,p_reason:o.r}));closeM();await loadRef();toast('ลบเครื่องจักรแล้ว (เก็บสำเนาไว้ใน audit log)');pMach()})}
 function mView(id){const m=C.machines.find(x=>x.id===id);
  modal(`<h3 style="margin-top:0">${esc(m.machine_code)} · ${esc(m.name)}</h3><div class="tw"><table class="wrap">${MF().map(([k,l])=>`<tr><th>${esc(l)}</th><td>${esc(k==='responsible_technician_id'?tname(m[k]):m[k])||'-'}</td></tr>`).join('')}<tr><th>Machine ID</th><td>${esc(m.machine_id)}</td></tr></table></div><div style="text-align:right;margin-top:10px">${m.photo_url?vbtn(m.photo_url,'ดูรูปเครื่อง'):''} ${isE()?`<button onclick="machPhoto('${m.id}')">${m.photo_url?'เปลี่ยนรูปเครื่อง':'แนบรูปเครื่อง'}</button>`:''} <button onclick="closeM()">ปิด</button> <button class="a" onclick="closeM();ST.hm='${m.id}';go('hist')">ดูประวัติเครื่อง</button></div>`)}
 function machPhoto(id){pick('image/*',async f=>{try{toast('กำลังอัปโหลด...');const p=await upload(f,'machine/'+id);await Q(sb.from('machines').update({photo_url:p}).eq('id',id));await loadRef();closeM();toast('แนบรูปเครื่องแล้ว');pMach()}catch(e){fail(e)}})}
@@ -367,17 +384,18 @@ async function pPlan(){
 }
 function planList(){const q=ST.q.toLowerCase();const cl=id=>(C.machines.find(m=>m.id===id)||{}).machine_class;
  return ST.plans.filter(p=>(ST.showc||p.status!=='cancelled')&&(ST.month==='all'||+p.planned_date.slice(5,7)-1===+ST.month)&&(ST.cls==='all'||cl(p.machine_id)===ST.cls)&&(ST.tech==='all'||p.technician_id===ST.tech)&&(!q||mname(p.machine_id).toLowerCase().includes(q)))}
-function planDraw(){planSelCount();const L=planList(),cl=id=>(C.machines.find(m=>m.id===id)||{}).machine_class||'-';
+function planDraw(){planSelCount();let P;const L=planList(),cl=id=>(C.machines.find(m=>m.id===id)||{}).machine_class||'-';
  if(ST.mode==='cal'){const m=ST.month==='all'?ST.cm:+ST.month,first=new Date(ST.year,m,1).getDay(),days=new Date(ST.year,m+1,0).getDate();
   let c=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="h">${d}</div>`).join('')+'<div style="border:0"></div>'.repeat(first);
   for(let d=1;d<=days;d++){const ds=ST.year+'-'+pad(m+1)+'-'+pad(d);c+=`<div><b>${d}</b>${L.filter(p=>p.planned_date===ds).map(p=>`<em class="${cl(p.machine_id)}">${esc((C.machines.find(x=>x.id===p.machine_id)||{}).machine_code)}</em>`).join('')}</div>`}
   $('pv').innerHTML=`<b>${MN[m]} ${ST.year}</b> <span class="mu">(เลือกเดือนจากตัวกรอง)</span><div class="cal" style="margin-top:6px">${c}</div>`;return}
  const dr=L.filter(p=>['draft','cancelled'].includes(p.status)),allSel=dr.length>0&&dr.every(p=>ST.psel.has(p.id));
- $('pv').innerHTML=`<table><tr>${isE()?`<th><input type="checkbox" title="เลือกทั้งหมดตามตัวกรอง (${dr.length} ฉบับร่าง)" ${allSel?'checked':''} onchange="planSelAll(this.checked)"></th>`:''}<th>วันที่</th><th>เครื่องจักร</th><th>คลาส</th><th>รอบ</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${L.slice(0,300).map(p=>{const rq=p.reschedule_status==='requested';
+ P=pageOf('plan',L,ST.year+'|'+ST.month+'|'+ST.cls+'|'+ST.tech+'|'+ST.q+'|'+ST.showc);
+ $('pv').innerHTML=`<table><tr>${isE()?`<th><input type="checkbox" title="เลือกทั้งหมดตามตัวกรอง (${dr.length} ฉบับร่าง)" ${allSel?'checked':''} onchange="planSelAll(this.checked)"></th>`:''}<th>วันที่</th><th>เครื่องจักร</th><th>คลาส</th><th>รอบ</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(p=>{const rq=p.reschedule_status==='requested';
   return`<tr>${isE()?`<td>${['draft','cancelled'].includes(p.status)?`<input type="checkbox" ${ST.psel.has(p.id)?'checked':''} onchange="planSel('${p.id}',this.checked)">`:''}</td>`:''}<td>${fd(p.planned_date)}</td><td>${esc(mname(p.machine_id))}</td><td class="${cl(p.machine_id)}"><b>${cl(p.machine_id)}</b></td><td>${p.cycle_no}</td>
   <td>${isS()&&p.status!=='cancelled'?`<select onchange="planAssign('${p.id}',this.value)"><option value="">-</option>${techOpts().map(([i,n])=>`<option value="${i}" ${p.technician_id===i?'selected':''}>${esc(n)}</option>`).join('')}</select>`:esc(tname(p.technician_id))}</td>
   <td><span class="tag ${p.status==='approved'?'ok':p.status==='pending_approval'?'wn':''}">${PS[p.status]}</span>${rq?`<div class="wn">ขอเลื่อนเป็น ${fd(p.reschedule_date)}<br><small>${esc(p.reschedule_reason)}</small></div>`:''}</td>
-  <td>${isE()&&p.status==='draft'?`<button class="s" onclick="planDate('${p.id}')">แก้วันที่</button>`:''}${isE()&&['draft','pending_approval','approved'].includes(p.status)?`<button class="s" onclick="planCancel('${p.id}')">ยกเลิก</button>`:''}${isE()&&['draft','cancelled'].includes(p.status)?`<button class="s" onclick="planDelOne('${p.id}')">ลบ</button>`:''}${p.status==='approved'&&!rq?`<button class="s" onclick="planResch('${p.id}')">${isS()?'เลื่อนนัด':'ขอเลื่อน'}</button>`:''}${rq&&isS()?`<button class="s" onclick="planDecide('${p.id}',true)">อนุมัติเลื่อน</button><button class="s" onclick="planDecide('${p.id}',false)">ปฏิเสธ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีแผน — Engineer กด "สร้างแผนประจำปี"</td></tr>'}</table><div class="mu" style="margin-top:6px">${L.length} รายการ${L.length>300?' (แสดง 300 แรก ใช้ตัวกรองเพื่อแคบลง)':''}</div>`}
+  <td>${isE()&&p.status==='draft'?`<button class="s" onclick="planDate('${p.id}')">แก้วันที่</button>`:''}${isE()&&['draft','pending_approval','approved'].includes(p.status)?`<button class="s" onclick="planCancel('${p.id}')">ยกเลิก</button>`:''}${isE()&&['draft','cancelled'].includes(p.status)?`<button class="s" onclick="planDelOne('${p.id}')">ลบ</button>`:''}${p.status==='approved'&&!rq?`<button class="s" onclick="planResch('${p.id}')">${isS()?'เลื่อนนัด':'ขอเลื่อน'}</button>`:''}${rq&&isS()?`<button class="s" onclick="planDecide('${p.id}',true)">อนุมัติเลื่อน</button><button class="s" onclick="planDecide('${p.id}',false)">ปฏิเสธ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีแผน — Engineer กด "สร้างแผนประจำปี"</td></tr>'}</table>${P.html}`}
 function planCancelMsg(r){return `ยกเลิก ${r.cancelled} แผน`+(r.skipped_has_work_order?` · ข้าม ${r.skipped_has_work_order} แผนที่มีใบงานแล้ว`:'')}
 async function planCancel(id){if(!confirm('ยกเลิกแผนนี้? (ไม่ลบข้อมูล เก็บประวัติไว้)'))return;
  try{const r=await Q(sb.rpc('cancel_plans',{p_plan:id}));toast(planCancelMsg(r),!r.cancelled);pPlan()}catch(e){fail(e)}}
@@ -475,11 +493,12 @@ async function pWo(){
  $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('wo')}${monthSel('woDraw()')}<select onchange="ST.ws=this.value;woDraw()"><option value="all">ทุกสถานะ</option>${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${ST.ws===k?'selected':''}>${v}</option>`).join('')}<option value="overdue" ${ST.ws==='overdue'?'selected':''}>เลยกำหนด</option></select>
  <input placeholder="ค้นหาเลขที่ใบงาน / เครื่อง" value="${esc(ST.wq)}" oninput="ST.wq=this.value;woDraw()"></div><div class="tw" id="wv"></div></div>`;woDraw();
 }
-function woDraw(){const q=ST.wq.toLowerCase();
+function woDraw(){const q=ST.wq.toLowerCase();let P;
  const L=ST.wos.filter(w=>(ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month)&&(ST.ws==='all'||(ST.ws==='overdue'?w.is_overdue:w.status===ST.ws))&&(!q||(w.wo_number+mname(w.machine_id)).toLowerCase().includes(q)));
- $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${L.slice(0,300).map(w=>{const mine=isT()&&MY&&w.technician_id===MY.id;
+ P=pageOf('wo',L,ST.year+'|'+ST.month+'|'+ST.ws+'|'+ST.wq);
+ $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(w=>{const mine=isT()&&MY&&w.technician_id===MY.id;
   return`<tr><td>${esc(w.wo_number)}</td><td class="${w.is_overdue?'er':''}">${fd(w.planned_date)}</td><td>${esc(mname(w.machine_id))}</td><td class="${w.machine_class||''}"><b>${w.machine_class||'-'}</b></td><td>${esc(tname(w.technician_id))}</td><td>${woLabel(w)}</td>
-  <td>${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="woStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></td></tr>`}).join('')||`<tr><td colspan=7 class="mu">ไม่มีใบงาน${isT()?' (หากไม่เห็นงานของคุณ ให้ Engineer ผูกบัญชีคุณกับรายชื่อช่างที่เมนู ผู้ใช้และช่าง)':' — สร้างได้ที่เมนู แผน PM'}</td></tr>`}</table><div class="mu" style="margin-top:6px">${L.length} ใบ</div>`}
+  <td>${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="woStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></td></tr>`}).join('')||`<tr><td colspan=7 class="mu">ไม่มีใบงาน${isT()?' (หากไม่เห็นงานของคุณ ให้ Engineer ผูกบัญชีคุณกับรายชื่อช่างที่เมนู ผู้ใช้และช่าง)':' — สร้างได้ที่เมนู แผน PM'}</td></tr>`}</table>${P.html}`}
 async function woStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));await pWo();woOpen(id)}catch(e){fail(e)}}
 async function woOpen(id,fix){
  try{
