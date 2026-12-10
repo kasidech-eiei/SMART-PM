@@ -315,16 +315,16 @@ async function mImportGo(){const {ins,upd}=ST.imp;const b=$('impgo');b.disabled=
 async function pPlan(){
  ST.plans=await all('pm_plans','*',q=>q.eq('plan_year',ST.year).order('planned_date').order('id'));
  $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('plan')}
- ${isE()?`<button class="a" onclick="planGen()">สร้างแผนประจำปี</button><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button><button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button>`:''}
+ ${isE()?`<button class="a" onclick="planGen()">สร้างแผนประจำปี</button><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button><button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button><button onclick="planCancelAll()">ยกเลิกแผนที่เลือก</button><button onclick="planImport()">นำเข้าแผน Excel</button>`:''}<button onclick="planExport()">ส่งออกแผน Excel</button>
  ${isS()?`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`:''}
  <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button></div>
  <div class="bar"><input placeholder="ค้นหาเครื่องจักร" value="${esc(ST.q)}" oninput="ST.q=this.value;planDraw()">${monthSel('planDraw()')}
  <select onchange="ST.cls=this.value;planDraw()"><option value="all">ทุกคลาส</option>${['A','B','C'].map(c=>`<option ${ST.cls===c?'selected':''}>${c}</option>`).join('')}</select>
  <select onchange="ST.tech=this.value;planDraw()"><option value="all">ทุกช่าง</option>${techOpts().map(([i,n])=>`<option value="${i}" ${ST.tech===i?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
- <div class="mu" style="margin-bottom:6px">ตัวกรองเดือนใช้กับปุ่ม อนุมัติ/สร้างใบงาน ด้วย ถ้าเลือกเดือน ระบบทำเฉพาะเดือนนั้น</div><div id="pv" class="tw"></div></div>`;planDraw();
+ <label class="mu"><input type="checkbox" ${ST.showc?'checked':''} onchange="ST.showc=this.checked;planDraw()"> แสดงแผนที่ยกเลิก</label> <div class="mu" style="margin-bottom:6px">ตัวกรองเดือนใช้กับปุ่ม อนุมัติ/สร้างใบงาน ด้วย ถ้าเลือกเดือน ระบบทำเฉพาะเดือนนั้น</div><div id="pv" class="tw"></div></div>`;planDraw();
 }
 function planList(){const q=ST.q.toLowerCase();const cl=id=>(C.machines.find(m=>m.id===id)||{}).machine_class;
- return ST.plans.filter(p=>(ST.month==='all'||+p.planned_date.slice(5,7)-1===+ST.month)&&(ST.cls==='all'||cl(p.machine_id)===ST.cls)&&(ST.tech==='all'||p.technician_id===ST.tech)&&(!q||mname(p.machine_id).toLowerCase().includes(q)))}
+ return ST.plans.filter(p=>(ST.showc||p.status!=='cancelled')&&(ST.month==='all'||+p.planned_date.slice(5,7)-1===+ST.month)&&(ST.cls==='all'||cl(p.machine_id)===ST.cls)&&(ST.tech==='all'||p.technician_id===ST.tech)&&(!q||mname(p.machine_id).toLowerCase().includes(q)))}
 function planDraw(){const L=planList(),cl=id=>(C.machines.find(m=>m.id===id)||{}).machine_class||'-';
  if(ST.mode==='cal'){const m=ST.month==='all'?ST.cm:+ST.month,first=new Date(ST.year,m,1).getDay(),days=new Date(ST.year,m+1,0).getDate();
   let c=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="h">${d}</div>`).join('')+'<div style="border:0"></div>'.repeat(first);
@@ -334,7 +334,57 @@ function planDraw(){const L=planList(),cl=id=>(C.machines.find(m=>m.id===id)||{}
   return`<tr><td>${fd(p.planned_date)}</td><td>${esc(mname(p.machine_id))}</td><td class="${cl(p.machine_id)}"><b>${cl(p.machine_id)}</b></td><td>${p.cycle_no}</td>
   <td>${isS()&&p.status!=='cancelled'?`<select onchange="planAssign('${p.id}',this.value)"><option value="">-</option>${techOpts().map(([i,n])=>`<option value="${i}" ${p.technician_id===i?'selected':''}>${esc(n)}</option>`).join('')}</select>`:esc(tname(p.technician_id))}</td>
   <td><span class="tag ${p.status==='approved'?'ok':p.status==='pending_approval'?'wn':''}">${PS[p.status]}</span>${rq?`<div class="wn">ขอเลื่อนเป็น ${fd(p.reschedule_date)}<br><small>${esc(p.reschedule_reason)}</small></div>`:''}</td>
-  <td>${p.status==='approved'&&!rq?`<button class="s" onclick="planResch('${p.id}')">${isS()?'เลื่อนนัด':'ขอเลื่อน'}</button>`:''}${rq&&isS()?`<button class="s" onclick="planDecide('${p.id}',true)">อนุมัติเลื่อน</button><button class="s" onclick="planDecide('${p.id}',false)">ปฏิเสธ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีแผน — Engineer กด "สร้างแผนประจำปี"</td></tr>'}</table><div class="mu" style="margin-top:6px">${L.length} รายการ${L.length>300?' (แสดง 300 แรก ใช้ตัวกรองเพื่อแคบลง)':''}</div>`}
+  <td>${isE()&&p.status==='draft'?`<button class="s" onclick="planDate('${p.id}')">แก้วันที่</button>`:''}${isE()&&['draft','pending_approval','approved'].includes(p.status)?`<button class="s" onclick="planCancel('${p.id}')">ยกเลิก</button>`:''}${p.status==='approved'&&!rq?`<button class="s" onclick="planResch('${p.id}')">${isS()?'เลื่อนนัด':'ขอเลื่อน'}</button>`:''}${rq&&isS()?`<button class="s" onclick="planDecide('${p.id}',true)">อนุมัติเลื่อน</button><button class="s" onclick="planDecide('${p.id}',false)">ปฏิเสธ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีแผน — Engineer กด "สร้างแผนประจำปี"</td></tr>'}</table><div class="mu" style="margin-top:6px">${L.length} รายการ${L.length>300?' (แสดง 300 แรก ใช้ตัวกรองเพื่อแคบลง)':''}</div>`}
+function planCancelMsg(r){return `ยกเลิก ${r.cancelled} แผน`+(r.skipped_has_work_order?` · ข้าม ${r.skipped_has_work_order} แผนที่มีใบงานแล้ว`:'')}
+async function planCancel(id){if(!confirm('ยกเลิกแผนนี้? (ไม่ลบข้อมูล เก็บประวัติไว้)'))return;
+ try{const r=await Q(sb.rpc('cancel_plans',{p_plan:id}));toast(planCancelMsg(r),!r.cancelled);pPlan()}catch(e){fail(e)}}
+async function planCancelAll(){const n=ST.plans.filter(p=>['draft','pending_approval','approved'].includes(p.status)&&(ST.month==='all'||+p.planned_date.slice(5,7)-1===+ST.month)).length;
+ if(!n)return toast('ไม่มีแผนให้ยกเลิก',true);
+ if(!confirm('ยกเลิกแผน PM ปี '+ST.year+(mSel()?' เฉพาะเดือน '+MN[mSel()-1]:' ทั้งปี')+' จำนวน '+n+' แผน?\nแผนที่มีใบงานแล้วจะถูกข้าม\n(เครื่อง/รอบที่ยกเลิกแล้ว จะสร้างแผนใหม่ในปีเดียวกันไม่ได้)'))return;
+ try{const r=await Q(sb.rpc('cancel_plans',{p_year:ST.year,p_month:mSel()}));toast(planCancelMsg(r));pPlan()}catch(e){fail(e)}}
+function planDate(id){const p=ST.plans.find(x=>x.id===id);
+ form('แก้วันที่แผน (เฉพาะฉบับร่าง)',[['planned_date','วันที่ตามแผน','date']],{planned_date:p.planned_date},async o=>{
+  if(!o.planned_date)return toast('กรุณาเลือกวันที่',true);
+  await Q(sb.from('pm_plans').update({planned_date:o.planned_date}).eq('id',id));closeM();toast('แก้วันที่แล้ว');pPlan()})}
+/* ---------- plan: Excel export / import (draft plans: date + technician) ---------- */
+function planExport(){if(!xlReady())return;
+ const cl=id=>(C.machines.find(m=>m.id===id)||{});
+ const rows=ST.plans.filter(p=>p.status!=='cancelled').map(p=>{const m=cl(p.machine_id);return{'plan_id (ห้ามแก้)':p.id,machine_code:m.machine_code||'',machine_name:m.name||'',class:m.machine_class||'',cycle_no:p.cycle_no,planned_date:p.planned_date,technician:p.technician_id?tname(p.technician_id):'',status:PS[p.status]||p.status}});
+ if(!rows.length)return toast('ปี '+ST.year+' ยังไม่มีแผน',true);
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:38},{wch:16},{wch:28},{wch:6},{wch:8},{wch:14},{wch:20},{wch:14}];
+ const help=[['วิธีใช้'],['1. แก้เฉพาะคอลัมน์ planned_date (วันที่ เช่น 2027-03-15 หรือ 15/03/2027) และ technician (ชื่อช่างให้ตรงกับในระบบ)'],['2. บันทึกเป็น .xlsx แล้วกลับมากด "นำเข้าแผน Excel"'],['3. แก้ได้เฉพาะแผนที่สถานะ "ฉบับร่าง" แผนที่ส่งอนุมัติแล้วจะถูกข้าม'],['4. ห้ามแก้ plan_id และห้ามลบหรือเพิ่มแถว']];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plans');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(help),'คำอธิบาย');
+ XLSX.writeFile(wb,'SmartPM_plan_'+ST.year+'.xlsx');toast('ส่งออก '+rows.length+' แผนแล้ว')}
+function planImport(){if(!xlReady())return;pick('.xlsx,.xls',async f=>{try{
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Plans']||wb.Sheets[wb.SheetNames[0]];
+ const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});const idk='plan_id (ห้ามแก้)';
+ if(!raw.length||!(idk in raw[0]))return toast('ไฟล์ไม่ถูกต้อง ใช้ไฟล์จากปุ่ม "ส่งออกแผน Excel"',true);
+ const S=v=>v==null?'':String(v).trim();
+ const D=v=>{if(v==='')return'';if(typeof v==='number'&&v>20000&&v<80000)return new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5).toISOString().slice(0,10);
+  const t=S(v);let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m){let y=+m[3];if(y>2400)y-=543;return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return null};
+ const byId=new Map(ST.plans.map(p=>[p.id,p])),tech=new Map(C.techs.map(t=>[t.name.trim().toLowerCase(),t.id]));
+ const upd=[],errs=[];let same=0,skipped=0;
+ raw.forEach((r,i)=>{const ln=i+2,p=byId.get(S(r[idk]));if(!p)return errs.push([ln,S(r.machine_code),'ไม่พบแผน (plan_id ไม่ตรง หรือเป็นของปีอื่น)']);
+  if(p.status!=='draft')return skipped++;
+  const ch={},df=[];const d=D(r.planned_date);
+  if(d===null)return errs.push([ln,S(r.machine_code),'วันที่ผิดรูปแบบ']);
+  if(d&&d!==p.planned_date){if(+d.slice(0,4)!==p.plan_year)return errs.push([ln,S(r.machine_code),'วันที่ต้องอยู่ในปี '+p.plan_year]);ch.planned_date=d;df.push('วันที่: '+fd(p.planned_date)+' → '+fd(d))}
+  const tn=S(r.technician);if(tn){const id=tech.get(tn.toLowerCase());if(!id)return errs.push([ln,S(r.machine_code),'ไม่พบช่างชื่อ "'+tn+'"']);if(id!==p.technician_id){ch.technician_id=id;df.push('ช่าง: '+(p.technician_id?tname(p.technician_id):'(ว่าง)')+' → '+tn)}}
+  if(df.length)upd.push({id:p.id,code:S(r.machine_code),ch,df});else same++});
+ ST.pimp=upd;
+ modal(`<h3 style="margin-top:0">ตัวอย่างการนำเข้าแผน</h3><div class="bar" style="margin:10px 0"><span class="tag wn">แก้ไข ${upd.length}</span><span class="tag">ไม่เปลี่ยน ${same}</span><span class="tag">ข้าม (ไม่ใช่ฉบับร่าง) ${skipped}</span><span class="tag er">ผิดพลาด ${errs.length}</span></div>
+ ${errs.length?`<b class="er">แถวที่ผิดพลาด (จะถูกข้าม)</b><div class="tw" style="max-height:140px;overflow:auto"><table class="wrap">${errs.slice(0,50).map(e=>`<tr><td>แถว ${e[0]}</td><td>${esc(e[1])}</td><td>${esc(e[2])}</td></tr>`).join('')}</table></div>`:''}
+ ${upd.length?`<b>ตัวอย่างการแก้ไข</b><div class="tw" style="max-height:200px;overflow:auto"><table class="wrap">${upd.slice(0,40).map(u=>`<tr><td>${esc(u.code)}</td><td>${u.df.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`:''}
+ <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ยกเลิก</button><button class="a" id="pimpgo" ${upd.length?'':'disabled'} onclick="planImportGo()">ยืนยันบันทึก ${upd.length} แผน</button></div>`,true);
+ }catch(e){fail(e)}})}
+async function planImportGo(){const u=ST.pimp,b=$('pimpgo');b.disabled=true;let ok=0;const bad=[];
+ for(let i=0;i<u.length;i+=8){b.textContent=`กำลังบันทึก... ${ok}/${u.length}`;
+  const rs=await Promise.all(u.slice(i,i+8).map(x=>sb.from('pm_plans').update(x.ch).eq('id',x.id)));
+  rs.forEach((r,j)=>{if(r.error)bad.push(u[i+j].code+': '+r.error.message);else ok++})}
+ closeM();
+ if(bad.length)modal(`<h3 style="margin-top:0">บันทึกบางส่วน</h3><p>สำเร็จ ${ok} · ไม่สำเร็จ ${bad.length}</p><div class="tw" style="max-height:240px;overflow:auto"><table class="wrap">${bad.slice(0,50).map(x=>`<tr><td>${esc(x)}</td></tr>`).join('')}</table></div><div style="text-align:right;margin-top:10px"><button class="a" onclick="closeM();pPlan()">ปิด</button></div>`);
+ else toast('บันทึก '+ok+' แผนแล้ว');pPlan()}
 const mSel=()=>ST.month==='all'?null:+ST.month+1;
 async function planGen(){if(!confirm('สร้างแผน PM ปี '+ST.year+' ให้เครื่องจักรที่ใช้งานและมีคลาส?\nรายการที่มีอยู่แล้วจะถูกข้าม'))return;
  try{const r=await Q(sb.rpc('generate_pm_plan',{p_year:ST.year}));toast(`สร้างใหม่ ${r.created} · ข้ามที่มีแล้ว ${r.skipped_existing} · เครื่องที่ยังไม่ระบุคลาส ${r.machines_without_class}`);pPlan()}catch(e){fail(e)}}
