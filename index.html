@@ -285,7 +285,7 @@ async function pMach(){
  $('body').innerHTML=`<div class="card"><div class="bar"><input placeholder="ค้นหา รหัส / ชื่อ / ที่ตั้ง" value="${esc(ST.mq)}" oninput="ST.mq=this.value;mTab()">
  <select onchange="ST.mc=this.value;mTab()"><option value="all">ทุกคลาส</option>${['A','B','C','none'].map(c=>`<option value="${c}" ${ST.mc===c?'selected':''}>${c==='none'?'ยังไม่ระบุ':c}</option>`).join('')}</select>
  <select onchange="ST.ms=this.value;mTab()"><option value="all">ทุกสถานะ</option>${['Active','Inactive','Disposed'].map(c=>`<option ${ST.ms===c?'selected':''}>${c}</option>`).join('')}</select>
- <button onclick="mExport()">ส่งออก Excel</button>${isE()?'<button onclick="mImport()">นำเข้า Excel</button><button class="a" onclick="mEdit()">+ เพิ่มเครื่องจักร</button>':''}</div><div class="tw" id="mt"></div></div>`;mTab();
+ <button onclick="mExport()">ส่งออก Excel</button>${isE()?'<button onclick="mImport()">นำเข้า Excel</button><button class="a" onclick="mEdit()">+ เพิ่มเครื่องจักร</button><button class="d" id="mdel" onclick="mDelSel()" disabled>ลบที่เลือก (0)</button>':''}</div><div class="tw" id="mt"></div></div>`;mTab();
 }
 /* ---------- pagination ---------- */
 ST.pg={mach:0,plan:0,wo:0};ST.pgsig={};ST.ps=50;
@@ -300,7 +300,22 @@ function pagerHtml(k,total){const n=Math.max(1,Math.ceil(total/ST.ps)),c=ST.pg[k
 function mTab(){const q=ST.mq.toLowerCase();let P;
  const L=C.machines.filter(m=>(ST.mc==='all'||(ST.mc==='none'?!m.machine_class:m.machine_class===ST.mc))&&(ST.ms==='all'||m.status===ST.ms)&&(!q||[m.machine_code,m.name,m.location,m.machine_type,m.cmms_object_id].join(' ').toLowerCase().includes(q)));
  P=pageOf('mach',L,ST.mq+'|'+ST.mc+'|'+ST.ms);
- $('mt').innerHTML=`<table><tr><th>Machine ID</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>ที่ตั้ง</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(m=>`<tr><td>${esc(m.machine_id)}</td><td>${esc(m.machine_code)}</td><td>${esc(m.name)}</td><td>${esc(m.machine_type)}</td><td>${esc(m.location)}</td><td class="${m.machine_class||''}"><b>${m.machine_class||'-'}</b></td><td>${esc(tname(m.responsible_technician_id))}</td><td><span class="tag">${m.status}</span></td><td><button class="s" onclick="mView('${m.id}')">ดู</button> ${isE()?`<button class="s" onclick="mEdit('${m.id}')">แก้ไข</button> <button class="s d" onclick="mDel('${m.id}')">ลบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="mu">ไม่พบข้อมูล</td></tr>'}</table>${P.html}`}
+ const allSel=L.length>0&&L.every(m=>ST.msel.has(m.id));mSelCount();
+ $('mt').innerHTML=`<table><tr>${isE()?`<th><input type="checkbox" title="เลือกทั้งหมดตามตัวกรอง (${L.length} เครื่อง ทุกหน้า)" ${allSel?'checked':''} onchange="mSelAll(this.checked)"></th>`:''}<th>Machine ID</th><th>รหัส</th><th>ชื่อ</th><th>ประเภท</th><th>ที่ตั้ง</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(m=>`<tr>${isE()?`<td><input type="checkbox" ${ST.msel.has(m.id)?'checked':''} onchange="mPick('${m.id}',this.checked)"></td>`:''}<td>${esc(m.machine_id)}</td><td>${esc(m.machine_code)}</td><td>${esc(m.name)}</td><td>${esc(m.machine_type)}</td><td>${esc(m.location)}</td><td class="${m.machine_class||''}"><b>${m.machine_class||'-'}</b></td><td>${esc(tname(m.responsible_technician_id))}</td><td><span class="tag">${m.status}</span></td><td><button class="s" onclick="mView('${m.id}')">ดู</button> ${isE()?`<button class="s" onclick="mEdit('${m.id}')">แก้ไข</button> <button class="s d" onclick="mDel('${m.id}')">ลบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="mu">ไม่พบข้อมูล</td></tr>'}</table>${P.html}`}
+ST.msel=new Set();
+function mSelCount(){const b=$('mdel');if(b){b.textContent='ลบที่เลือก ('+ST.msel.size+')';b.disabled=!ST.msel.size}}
+function mPick(id,on){on?ST.msel.add(id):ST.msel.delete(id);mTab()}
+function mFiltered(){const q=ST.mq.toLowerCase();return C.machines.filter(m=>(ST.mc==='all'||(ST.mc==='none'?!m.machine_class:m.machine_class===ST.mc))&&(ST.ms==='all'||m.status===ST.ms)&&(!q||[m.machine_code,m.name,m.location,m.machine_type,m.cmms_object_id].join(' ').toLowerCase().includes(q)))}
+function mSelAll(on){mFiltered().forEach(m=>on?ST.msel.add(m.id):ST.msel.delete(m.id));mTab()}
+function mDelSel(){const ids=[...ST.msel];if(!ids.length)return toast('ยังไม่ได้เลือกเครื่อง',true);
+ form('ลบเครื่องจักรที่เลือก '+ids.length+' เครื่อง',[['r','เหตุผลในการลบ *','textarea',null,1]],{},async o=>{
+  if(!o.r)return toast('ระบุเหตุผล',true);
+  if(!confirm('ยืนยันลบเครื่องจักร '+ids.length+' เครื่อง ถาวร?\nเครื่องที่มีแผน/ใบงาน/ประวัติแล้วจะถูกข้าม (ไม่ถูกลบ)'))return;
+  let d=0,k=0,codes=[];
+  for(let i=0;i<ids.length;i+=100){const r=await Q(sb.rpc('delete_machines',{p_ids:ids.slice(i,i+100),p_reason:o.r}));d+=r.deleted;k+=r.skipped;codes=codes.concat(r.skipped_codes||[])}
+  ST.msel=new Set();closeM();await loadRef();
+  if(k)modal(`<h3 style="margin-top:0">ผลการลบ</h3><p>ลบแล้ว <b class="ok">${d}</b> เครื่อง · ข้าม <b class="wn">${k}</b> เครื่องที่มีประวัติ (ลบไม่ได้ ให้ตั้งสถานะ Inactive/Disposed แทน)</p><div class="mu" style="word-break:break-word">${codes.map(esc).join(', ')}${k>codes.length?' …':''}</div><div style="text-align:right;margin-top:10px"><button class="a" onclick="closeM();pMach()">ปิด</button></div>`);
+  else{toast('ลบเครื่องจักร '+d+' เครื่องแล้ว');pMach()}})}
 function mDel(id){const m=C.machines.find(x=>x.id===id);if(!m)return;
  form('ลบเครื่องจักร '+m.machine_code,[['r','เหตุผลในการลบ *','textarea',null,1]],{},async o=>{
   if(!o.r)return toast('ระบุเหตุผล',true);
