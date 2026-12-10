@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Smart PM</title>
+<title>CPMS</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -52,15 +52,42 @@ a{color:var(--ac)}
 .A{color:var(--er)}.B{color:var(--wn)}.C{color:var(--ok)}.ok{color:var(--ok)}.wn{color:var(--wn)}.er{color:var(--er)}.mu{color:var(--mu)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal div{min-height:70px;border:1px solid var(--bd);border-radius:6px;padding:3px;font-size:11px;overflow:hidden}.cal .h{min-height:0;text-align:center;background:var(--sel);font-weight:700}
 .cal em{display:block;font-style:normal;font-weight:500}
-#md{position:fixed;inset:0;background:#000b;display:none;align-items:flex-start;justify-content:center;padding:14px;z-index:9;overflow:auto}
+#md{position:fixed;inset:0;background:#000b;display:none;align-items:flex-start;justify-content:center;padding:14px;z-index:50;overflow:auto}
 #md .box{background:#0b1a38;border:1px solid var(--bd);border-radius:12px;padding:16px;width:min(560px,100%);margin:auto}
 #md .box.wide{width:min(980px,100%)}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fg label{display:block;font-size:12px;color:var(--mu)}.fg input,.fg select,.fg textarea{width:100%}.fg .w{grid-column:1/3}
-#toast{position:fixed;bottom:16px;right:16px;left:16px;max-width:420px;margin-left:auto;background:#12326a;color:#fff;padding:9px 14px;border-radius:8px;display:none;z-index:10;border:1px solid var(--ac)}
+#toast{position:fixed;bottom:16px;right:16px;left:16px;max-width:420px;margin-left:auto;background:#12326a;color:#fff;padding:9px 14px;border-radius:8px;display:none;z-index:60;border:1px solid var(--ac)}
 #toast.bad{background:#7f1d1d;border-color:var(--er)}
 .login{max-width:360px;margin:9vh auto;padding:0 16px;text-align:center}.login img{width:120px;height:120px;border-radius:50%;margin-bottom:8px}.login input{width:100%;margin:6px 0 12px}.login label{display:block;text-align:left}
 details summary{cursor:pointer}
-@media(max-width:760px){#app{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:4px;padding:8px;align-items:center;position:sticky;top:0;z-index:20}.brand{width:auto;flex-shrink:0;margin:0 8px 0 2px}.brand small{display:none}.keep{display:none}nav a{margin:0;padding:6px 10px;white-space:nowrap;flex-shrink:0}.grp{border:0;padding:0;margin:0}main{padding:12px}.fg{grid-template-columns:1fr}.fg .w{grid-column:1}}
+
+/* ===== polish ===== */
+main{padding:0 28px 28px;max-width:1600px;margin:0 auto;width:100%}
+header{position:sticky;top:0;z-index:15;margin:0 -28px 18px;padding:14px 28px;background:#050d1fe6;backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+h2{font-size:24px;letter-spacing:.2px}
+.uc{margin:0;gap:10px}.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#22b8f0,#2f80ff);color:#04162e;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.un{display:flex;flex-direction:column;line-height:1.25}.un b{font-size:13px;color:#fff}.un small{color:var(--mu);font-size:11px}
+nav{width:236px;padding:16px 12px;overflow-y:auto;position:sticky;top:0;height:100vh}
+.ng{margin-bottom:14px}.nh{font-size:11px;letter-spacing:.8px;color:#6f88ad;padding:0 12px;margin:0 0 6px;font-weight:700}
+nav a{padding:10px 12px;margin-bottom:2px;font-size:14px;border-left:3px solid transparent}
+nav a.on{border-left-color:#8fd8f5;box-shadow:0 4px 14px #2f80ff40}
+.card{border-radius:14px;padding:18px;box-shadow:0 6px 22px #00000040}
+.card>b:first-child{font-size:15px;margin-bottom:10px}
+.kpi,.kp{border-radius:14px;box-shadow:0 4px 16px #00000035}
+.kpis{gap:14px;margin-bottom:18px}
+input,select,textarea,button{min-height:36px;border-radius:9px}button.s{min-height:28px}
+input:hover,select:hover{border-color:#2b4a7d}
+tbody tr:hover td,table tr:hover td{background:#10264d55}
+th{position:sticky;top:0;background:#0a1d40;text-transform:none;white-space:nowrap}
+td,th{padding:9px 11px}
+table{font-size:13.5px}
+.bar{gap:10px;margin-bottom:12px}
+.tag{padding:2px 10px}
+.login{max-width:400px;background:linear-gradient(160deg,#0d2147,#09173a);border:1px solid var(--bd);border-radius:18px;padding:28px 26px;box-shadow:0 18px 50px #00000060}
+.login h2{margin:4px 0}
+#md .box{border-radius:16px;padding:20px}
+@media(min-width:1500px){.kpis{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:760px){#app{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:4px;padding:8px;align-items:center;position:sticky;top:0;z-index:20}.brand{width:auto;flex-shrink:0;margin:0 8px 0 2px}.brand small{display:none}.keep{display:none}nav a{margin:0;padding:6px 10px;white-space:nowrap;flex-shrink:0;border-left:0}nav{height:auto;width:auto;top:0}.ng{display:flex;gap:4px;margin:0;flex-shrink:0;border-right:1px solid var(--bd);padding-right:6px}.nh{display:none}main{padding:0 12px 16px}header{margin:0 -12px 12px;padding:10px 12px;position:static}.un{display:none}.grp{border:0;padding:0;margin:0}main{padding:12px}.fg{grid-template-columns:1fr}.fg .w{grid-column:1}}
 </style></head><body>
 <div id="app"></div>
 <div id="md"><div class="box" id="mb"></div></div><div id="toast"></div>
@@ -84,6 +111,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const TODAY=isoD(new Date());
+const ldate=t=>t?new Date(t).toLocaleDateString('en-CA'):'',tsOf=d=>d?d+'T08:00:00+07:00':null;
 const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'-';
 const addM=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return isoD(new Date(y,m-1+n,d))};
 const nn=o=>{const r={};for(const k in o)r[k]=(o[k]===''?null:o[k]);return r};
@@ -141,7 +169,7 @@ async function boot(){
  session?await start():loginView();
 }
 function loginView(msg){
- $('app').innerHTML=`<div class="login"><img src="${LOGO}" alt="Thai Summit Group"><h2>Smart PM</h2><p class="mu">ระบบบำรุงรักษาเชิงป้องกัน</p>${msg?`<p class="er">${esc(msg)}</p>`:''}
+ $('app').innerHTML=`<div class="login"><img src="${LOGO}" alt="Thai Summit Group"><h2>CPMS</h2><p class="mu">Computerized Preventive Maintenance System<br>ระบบบำรุงรักษาเชิงป้องกัน</p>${msg?`<p class="er">${esc(msg)}</p>`:''}
  <label>อีเมล</label><input id="le" type="email" autocomplete="username"><label>รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">
  <button class="a" id="lb" style="width:100%">เข้าสู่ระบบ</button></div>`;
  const go1=async()=>{$('lb').disabled=true;const {error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
@@ -164,13 +192,17 @@ async function loadRef(){
  C.machines=await all('machines','*',q=>q.order('machine_code').order('id'));
  C.techs=await Q(sb.from('technicians').select('*').order('name'));
 }
-const MENU=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT()?'แดชบอร์ดของฉัน':'ติดตามงานช่าง'],...(isT()?[]:[['plan','แผน PM']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง']]:[])];
+const MENU0=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT()?'แดชบอร์ดของฉัน':'ติดตามงานช่าง'],...(isT()?[]:[['plan','แผน PM']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง']]:[])];
+const GROUPS=[['ภาพรวม',['dash','tech']],['งานบำรุงรักษา',['plan','wo','abn','ext']],['ข้อมูลหลัก',['mach','chk','parts','hist']],['ผู้ดูแลระบบ',['users']]];
+const MENU=MENU0;
 function shell(){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=LOGO;
- $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar" style="margin:0"><span class="mu">${esc(ME.full_name||ME.email)}${ME.is_admin?' · <b>Admin</b>':''}</span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:`<span class="mu">· ${RL[ME.role]}</span>`}<button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
+ $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar uc"><span class="av">${esc(((ME.full_name||ME.email)[0]||'?').toUpperCase())}</span><span class="un"><b>${esc(ME.full_name||ME.email)}</b><small>${ME.is_admin?'Admin · ':''}${RL[ME.role]}</small></span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:''}<button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
 }
-const ICON={"dash": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "plan": "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "wo": "M9 2h6v4H9zM6 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1M9 14l2 2 4-4", "abn": "M12 3l10 18H2zM12 10v5M12 18h.01", "mach": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", "chk": "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", "parts": "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", "hist": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "ext": "M3 7h18v13H3zM8 7V4h8v3", "users": "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "mc": "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z", "ok": "M20 6L9 17l-5-5", "clock": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "pct": "M19 5L5 19M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"};
+const ICON={"dash": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "tech": "M3 3v18h18M7 15l4-4 3 3 5-6", "plan": "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "wo": "M9 2h6v4H9zM6 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1M9 14l2 2 4-4", "abn": "M12 3l10 18H2zM12 10v5M12 18h.01", "mach": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", "chk": "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", "parts": "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", "hist": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "ext": "M3 7h18v13H3zM8 7V4h8v3", "users": "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "mc": "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z", "ok": "M20 6L9 17l-5-5", "clock": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "pct": "M19 5L5 19M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]||ICON.dash}"/></svg>`;
-function nav(){$('nav').innerHTML=`<div class="brand"><img src="${LOGO}" alt="Thai Summit Group"><div><b>Smart PM</b><small>Preventive Maintenance</small></div></div>`+MENU().map(([k,l])=>`<a tabindex="0" class="${V===k?'on':''}" onclick="go('${k}')">${ic(k)}<span>${l}</span></a>`).join('')+'<div class="keep">Keep<b>Your Machine Running</b></div>'}
+function nav(){const M=MENU(),by=Object.fromEntries(M.map(m=>[m[0],m[1]]));
+ $('nav').innerHTML=`<div class="brand"><img src="${LOGO}" alt="Thai Summit Group"><div><b>CPMS</b><small>Computerized Preventive Maintenance System</small></div></div>`+
+ GROUPS.map(([g,ks])=>{const it=ks.filter(k=>by[k]);return it.length?`<div class="ng"><div class="nh">${g}</div>${it.map(k=>`<a tabindex="0" class="${V===k?'on':''}" onclick="go('${k}')">${ic(k)}<span>${by[k]}</span></a>`).join('')}</div>`:''}).join('')+'<div class="keep">Keep<b>Your Machine Running</b></div>'}
 async function go(v){V=v;nav();$('ttl').textContent=(MENU().find(m=>m[0]===v)||[,''])[1];$('body').innerHTML='<div class="mu">กำลังโหลด...</div>';
  try{await PAGES[v]()}catch(e){fail(e);$('body').innerHTML='<div class="er">โหลดข้อมูลไม่สำเร็จ</div>'}}
 
@@ -269,7 +301,7 @@ function mExport(){if(!xlReady())return;
  ['- ใช้ machine_code เป็นตัวจับคู่ ห้ามแก้ machine_code ของเครื่องเดิม (ถ้าแก้ ระบบจะมองเป็นเครื่องใหม่)'],['- ช่องที่ว่าง = ไม่เปลี่ยนค่าเดิม (นำเข้าแล้วลบค่าไม่ได้ ให้ลบค่าผ่านหน้าแก้ไข)'],
  ['- machine_class: A / B / C หรือเว้นว่าง'],['- status: Active / Inactive / Disposed'],['- install_date: รูปแบบ 2024-05-31 หรือ 31/05/2024'],['- responsible_technician: พิมพ์ชื่อช่างให้ตรงกับในระบบ'],['- ไม่มีการลบข้อมูล หากเลิกใช้เครื่องให้ตั้ง status เป็น Inactive']];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Machines');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(help),'คำอธิบาย');
- XLSX.writeFile(wb,'SmartPM_machines_'+new Date().toISOString().slice(0,10)+'.xlsx');toast('ส่งออก '+rows.length+' รายการแล้ว')}
+ XLSX.writeFile(wb,'CPMS_machines_'+new Date().toISOString().slice(0,10)+'.xlsx');toast('ส่งออก '+rows.length+' รายการแล้ว')}
 function mImport(){if(!xlReady())return;pick('.xlsx,.xls,.csv',async f=>{try{
  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Machines']||wb.Sheets[wb.SheetNames[0]];
  const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});if(!raw.length)return toast('ไม่พบข้อมูลในไฟล์',true);
@@ -357,7 +389,7 @@ function planExport(){if(!xlReady())return;
  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:38},{wch:16},{wch:28},{wch:6},{wch:8},{wch:14},{wch:20},{wch:14}];
  const help=[['วิธีใช้'],['1. แก้เฉพาะคอลัมน์ planned_date (วันที่ เช่น 2027-03-15 หรือ 15/03/2027) และ technician (ชื่อช่างให้ตรงกับในระบบ)'],['2. บันทึกเป็น .xlsx แล้วกลับมากด "นำเข้าแผน Excel"'],['3. แก้ได้เฉพาะแผนที่สถานะ "ฉบับร่าง" แผนที่ส่งอนุมัติแล้วจะถูกข้าม'],['4. ห้ามแก้ plan_id และห้ามลบหรือเพิ่มแถว']];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plans');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(help),'คำอธิบาย');
- XLSX.writeFile(wb,'SmartPM_plan_'+ST.year+'.xlsx');toast('ส่งออก '+rows.length+' แผนแล้ว')}
+ XLSX.writeFile(wb,'CPMS_plan_'+ST.year+'.xlsx');toast('ส่งออก '+rows.length+' แผนแล้ว')}
 function planImport(){if(!xlReady())return;pick('.xlsx,.xls',async f=>{try{
  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Plans']||wb.Sheets[wb.SheetNames[0]];
  const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});const idk='plan_id (ห้ามแก้)';
@@ -441,38 +473,57 @@ function woDraw(){const q=ST.wq.toLowerCase();
   return`<tr><td>${esc(w.wo_number)}</td><td class="${w.is_overdue?'er':''}">${fd(w.planned_date)}</td><td>${esc(mname(w.machine_id))}</td><td class="${w.machine_class||''}"><b>${w.machine_class||'-'}</b></td><td>${esc(tname(w.technician_id))}</td><td>${woLabel(w)}</td>
   <td>${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="woStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></td></tr>`}).join('')||`<tr><td colspan=7 class="mu">ไม่มีใบงาน${isT()?' (หากไม่เห็นงานของคุณ ให้ Engineer ผูกบัญชีคุณกับรายชื่อช่างที่เมนู ผู้ใช้และช่าง)':' — สร้างได้ที่เมนู แผน PM'}</td></tr>`}</table><div class="mu" style="margin-top:6px">${L.length} ใบ</div>`}
 async function woStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));await pWo();woOpen(id)}catch(e){fail(e)}}
-async function woOpen(id){
+async function woOpen(id,fix){
  try{
   const w=await Q(sb.from('pm_work_orders').select('*').eq('id',id).single());
   const items=await Q(sb.from('pm_inspection_results').select('*').eq('work_order_id',id).order('category').order('item_text'));
   const abn=await Q(sb.from('abnormality_log').select('abnormality_no,description,severity,status').eq('work_order_id',id));
   const hist=isT()?[]:await Q(sb.from('approval_history').select('*').eq('entity_type','pm_work_order').eq('entity_id',id).order('acted_at'));
-  const ed=isT()&&MY&&w.technician_id===MY.id&&w.status==='in_progress',rv=!isT()&&w.status==='pending_review';
+  fix=fix===true&&!isT()&&w.status!=='cancelled';const ed=fix||(isT()&&MY&&w.technician_id===MY.id&&w.status==='in_progress'),rv=!isT()&&!fix&&w.status==='pending_review';
   ST.cur={w,items};
   const fl=(k,l,i,t)=>ed?`<div class="${t==='n'?'':'w'}"><label>${l}</label>${t==='n'?`<input id="${i}" type="number" min="0" step="0.5" value="${esc(w[k])}">`:`<textarea id="${i}" rows="2">${esc(w[k])}</textarea>`}</div>`:`<div class="${t==='n'?'':'w'}"><label>${l}</label>${esc(w[k])||'-'}</div>`;
   modal(`<h3 style="margin-top:0">${esc(w.wo_number)} · ${esc(mname(w.machine_id))}</h3>
-  <div class="mu">กำหนด ${fd(w.planned_date)} · ช่าง ${esc(tname(w.technician_id))} · สถานะ <b>${WS[w.status]}</b>${w.actual_start?' · เริ่ม '+fd(w.actual_start):''}${w.actual_complete?' · เสร็จ '+fd(w.actual_complete):''}</div>
+  <div class="mu">กำหนด ${fd(w.planned_date)} · ช่าง ${esc(tname(w.technician_id))} · สถานะ <b>${WS[w.status]}</b>${w.actual_start?' · เริ่ม '+fd(ldate(w.actual_start)):''}${w.actual_complete?' · เสร็จ '+fd(ldate(w.actual_complete)):''}</div>
   ${w.review_note?`<div class="wn">ความเห็นผู้ตรวจ: ${esc(w.review_note)}</div>`:''}
   <div class="tw"><table class="wrap"><tr><th>หัวข้อ</th><th>ผล</th><th>ค่าที่วัด</th><th>ความเห็น (จำเป็นถ้า FAIL)</th><th>รูปก่อน/หลัง</th></tr>${items.map((it,i)=>`<tr><td><span class="mu">${esc(it.category)}</span><br>${esc(it.item_text)}</td>${ed?`<td><select id="r${i}"><option value="">-</option>${['PASS','FAIL','N/A'].map(x=>`<option ${it.result===x?'selected':''}>${x}</option>`).join('')}</select></td><td><input id="v${i}" size="6" value="${esc(it.actual_value)}"></td><td><input id="c${i}" value="${esc(it.remarks)}"></td>`:`<td class="${it.result==='FAIL'?'er':it.result==='PASS'?'ok':''}"><b>${it.result||'-'}</b></td><td>${esc(it.actual_value)}</td><td>${esc(it.remarks)}</td>`}<td id="ph${i}">${phCell(it,i,ed)}</td></tr>`).join('')||'<tr><td colspan=5 class="mu">ไม่มีหัวข้อตรวจ — ประเภทเครื่องนี้ยังไม่มีเช็คลิสต์ (ตรวจชื่อประเภทเครื่องให้ตรงกับเช็คลิสต์)</td></tr>'}</table></div>
-  <div class="fg" style="margin-top:8px">${fl('work_description','รายละเอียดงานที่ทำ *','wk')}${fl('abnormalities_found','ความผิดปกติที่พบ','ab')}${fl('corrective_actions','การแก้ไข','co')}${fl('manhours','ชั่วโมงทำงาน (Man-hours) *','hr','n')}${fl('remarks','หมายเหตุ','rm')}</div>
+  <div class="fg" style="margin-top:8px">${ed?`<div><label>วันที่เริ่มงาน (แก้ย้อนหลังได้)</label><input type="date" id="sd" value="${ldate(w.actual_start)||new Date().toLocaleDateString('en-CA')}" max="${new Date().toLocaleDateString('en-CA')}"></div>${fix&&w.status==='in_progress'?'':`<div><label>วันที่ทำเสร็จ (แก้ย้อนหลังได้)</label><input type="date" id="cd" value="${ldate(w.actual_complete)||new Date().toLocaleDateString('en-CA')}" max="${new Date().toLocaleDateString('en-CA')}"></div>`}`:''}${fl('work_description','รายละเอียดงานที่ทำ *','wk')}${fl('abnormalities_found','ความผิดปกติที่พบ','ab')}${fl('corrective_actions','การแก้ไข','co')}${fl('manhours','ชั่วโมงทำงาน (Man-hours) *','hr','n')}${fl('remarks','หมายเหตุ','rm')}</div>
   ${abn.length?`<div class="wn" style="margin-top:8px">ความผิดปกติที่ระบบสร้างให้: ${abn.map(a=>esc(a.abnormality_no)).join(', ')}</div>`:''}
-  ${ed?'<label style="display:block;margin-top:10px"><input type="checkbox" id="cf"> ข้าพเจ้ายืนยันว่าตรวจสอบตามจริง (ลายเซ็นดิจิทัลของช่าง)</label>':''}
+  ${ed&&!fix?'<label style="display:block;margin-top:10px"><input type="checkbox" id="cf"> ข้าพเจ้ายืนยันว่าตรวจสอบตามจริง (ลายเซ็นดิจิทัลของช่าง)</label>':''}
+  ${fix?'<div class="wn" style="margin-top:10px">โหมดแก้ไขข้อมูล: การแก้ไขทุกครั้งต้องระบุเหตุผล และถูกบันทึกในประวัติ/audit log</div><div class="fg"><div class="w"><label>เหตุผลในการแก้ไข *</label><textarea id="fxr" rows="2"></textarea></div></div>':''}
   ${rv?'<div class="fg" style="margin-top:10px"><div class="w"><label>ความเห็นผู้ตรวจ (จำเป็นเมื่อส่งกลับ)</label><textarea id="rvn" rows="2"></textarea></div></div>':''}
-  ${hist.length?`<details style="margin-top:10px"><summary>ประวัติสถานะ (${hist.length})</summary>${hist.map(h=>`<div class="mu">${new Date(h.acted_at).toLocaleString('th-TH')} · ${esc(h.from_status||'')} → ${esc(h.to_status||'')}</div>`).join('')}</details>`:''}
-  <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ปิด</button>${ed?`<button onclick="woSave('${id}')">บันทึกร่าง</button><button class="a" onclick="woSubmit('${id}')">ส่งผลตรวจ</button>`:''}${rv?`<button onclick="woReview('${id}',false)">ส่งกลับแก้ไข</button><button class="a" onclick="woReview('${id}',true)">อนุมัติปิดงาน</button>`:''}</div>`,true);
+  ${hist.length?`<details style="margin-top:10px"><summary>ประวัติสถานะ (${hist.length})</summary>${hist.map(h=>`<div class="mu">${new Date(h.acted_at).toLocaleString('th-TH')} · ${h.from_status||h.to_status?esc(h.from_status||'')+' → '+esc(h.to_status||''):esc(h.action)}${h.note&&h.action==='dates_edited'?' · '+esc(h.note):''}</div>`).join('')}</details>`:''}
+  <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ปิด</button>${fix?`<button class="a" onclick="woFixSave('${id}')">บันทึกการแก้ไข</button>`:''}${ed&&!fix?`<button onclick="woSave('${id}')">บันทึกร่าง</button><button class="a" onclick="woSubmit('${id}')">ส่งผลตรวจ</button>`:''}${!isT()&&!fix&&w.status!=='cancelled'?`<button onclick="woOpen('${id}',true)">แก้ไขข้อมูล</button>`:''}${isE()&&!fix?`<button class="d" onclick="woDelete('${id}')">ลบใบงาน</button>`:''}${rv?`<button onclick="woReview('${id}',false)">ส่งกลับแก้ไข</button><button class="a" onclick="woReview('${id}',true)">อนุมัติปิดงาน</button>`:''}</div>`,true);
  }catch(e){fail(e)}
 }
 function phCell(it,i,ed){return [['before','ก่อน'],['after','หลัง']].map(([k,l])=>{const p=it['photo_'+k+'_url'];return `<div style="white-space:nowrap">${l}: ${p?vbtn(p):'<span class="mu">-</span>'}${ed?` <label class="s" style="cursor:pointer;border:1px solid var(--bd);border-radius:8px;padding:3px 8px;display:inline-block">${p?'เปลี่ยน':'ถ่าย/เลือก'}<input type="file" accept="image/*" style="display:none" onchange="woPhoto(${i},'${k}',this)"></label>`:''}</div>`}).join('')}
+function woDates(id){const w=ST.cur.w,hasEnd=w.status!=='in_progress';
+ form('แก้วันที่เริ่ม/ปิดงาน – '+w.wo_number,[['sd','วันที่เริ่มงาน','date'],...(hasEnd?[['cd','วันที่ปิดงาน/ทำเสร็จ','date']]:[]),['r','เหตุผลในการแก้ไข *','textarea',null,1]],{sd:ldate(w.actual_start),cd:ldate(w.actual_complete)},async o=>{
+  if(!o.sd)return toast('ระบุวันที่เริ่มงาน',true);if(hasEnd&&!o.cd)return toast('ระบุวันที่ปิดงาน',true);if(!o.r)return toast('ระบุเหตุผล',true);
+  if(hasEnd&&o.cd<o.sd)return toast('วันที่ปิดงานต้องไม่ก่อนวันที่เริ่มงาน',true);
+  await Q(sb.rpc('set_wo_dates',{p_wo:id,p_start:tsOf(o.sd),p_complete:hasEnd?tsOf(o.cd):null,p_reason:o.r}));closeM();toast('แก้วันที่แล้ว (บันทึกเหตุผลในประวัติ)');woOpen(id)})}
+async function woFixSave(id){try{const d=woRead(),r=$('fxr').value.trim(),w=ST.cur.w;
+ if(!r)return toast('ระบุเหตุผลในการแก้ไข',true);
+ if(d.rows.some(x=>x.result==='FAIL'&&!x.remarks))return toast('หัวข้อที่ FAIL ต้องใส่ความเห็น',true);
+ const f=d.wo;if(w.status==='in_progress')f.actual_complete=null;
+ if(f.actual_start&&f.actual_complete&&f.actual_complete<f.actual_start)return toast('วันที่ทำเสร็จต้องไม่ก่อนวันที่เริ่มงาน',true);
+ await Q(sb.rpc('correct_work_order',{p_wo:id,p_fields:f,p_rows:d.rows.map(x=>({id:x.id,result:x.result||'',actual_value:x.actual_value||'',remarks:x.remarks||''})),p_reason:r}));
+ toast('บันทึกการแก้ไขแล้ว');woOpen(id)}catch(e){fail(e)}}
+function woDelete(id){const w=ST.cur.w;
+ form('ลบใบงาน '+w.wo_number,[['r','เหตุผลในการลบ *','textarea',null,1]],{},async o=>{
+  if(!o.r)return toast('ระบุเหตุผล',true);
+  if(!confirm('ยืนยันลบใบงาน '+w.wo_number+' พร้อมผลตรวจทั้งหมด?\n(รายการความผิดปกติและการใช้อะไหล่ที่เกี่ยวข้องจะคงอยู่ แผนยังอยู่ สร้างใบงานใหม่ได้)'))return;
+  await Q(sb.rpc('delete_work_order',{p_wo:id,p_reason:o.r}));closeM();toast('ลบใบงานแล้ว (เก็บสำเนาไว้ใน audit log)');PAGES[V]()})}
 async function woPhoto(i,k,inp){const f=inp.files[0];if(!f)return;const {w,items}=ST.cur,it=items[i];try{toast('กำลังอัปโหลด...');const p=await upload(f,'wo/'+w.id);await Q(sb.from('pm_inspection_results').update({['photo_'+k+'_url']:p}).eq('id',it.id));it['photo_'+k+'_url']=p;$('ph'+i).innerHTML=phCell(it,i,true);toast('อัปโหลดรูปแล้ว')}catch(e){fail(e)}}
 function woRead(){const g=i=>$(i)?$(i).value.trim():'';const {items}=ST.cur;
  return{rows:items.map((it,i)=>({id:it.id,result:$('r'+i).value||null,actual_value:g('v'+i)||null,remarks:g('c'+i)||null})),
-  wo:{work_description:g('wk')||null,abnormalities_found:g('ab')||null,corrective_actions:g('co')||null,manhours:g('hr')===''?null:+g('hr'),remarks:g('rm')||null}}}
+  wo:{work_description:g('wk')||null,abnormalities_found:g('ab')||null,corrective_actions:g('co')||null,manhours:g('hr')===''?null:+g('hr'),remarks:g('rm')||null,...($('sd')?{actual_start:tsOf(g('sd')),actual_complete:tsOf(g('cd'))}:{})}}}
 async function woSaveRows(rows){for(const r of rows){const {id,...u}=r;await Q(sb.from('pm_inspection_results').update(u).eq('id',id))}}
-async function woSave(id){try{const d=woRead();if(d.rows.some(r=>r.result==='FAIL'&&!r.remarks))return toast('หัวข้อที่ FAIL ต้องใส่ความเห็น',true);await woSaveRows(d.rows);await Q(sb.from('pm_work_orders').update(d.wo).eq('id',id));toast('บันทึกร่างแล้ว')}catch(e){fail(e)}}
+async function woSave(id){try{const d=woRead();if(d.rows.some(r=>r.result==='FAIL'&&!r.remarks))return toast('หัวข้อที่ FAIL ต้องใส่ความเห็น',true);if(d.wo.actual_start&&d.wo.actual_complete&&d.wo.actual_complete<d.wo.actual_start)return toast('วันที่ทำเสร็จต้องไม่ก่อนวันที่เริ่มงาน',true);delete d.wo.actual_complete;await woSaveRows(d.rows);await Q(sb.from('pm_work_orders').update(d.wo).eq('id',id));toast('บันทึกร่างแล้ว')}catch(e){fail(e)}}
 async function woSubmit(id){try{const d=woRead();
  if(d.rows.some(r=>!r.result))return toast('กรุณาเลือกผลตรวจให้ครบทุกหัวข้อ',true);
  if(d.rows.some(r=>r.result==='FAIL'&&!r.remarks))return toast('หัวข้อที่ FAIL ต้องใส่ความเห็น',true);
  if(!d.wo.work_description||!(d.wo.manhours>0))return toast('กรอกรายละเอียดงานและชั่วโมงทำงาน',true);
+ if(d.wo.actual_start&&d.wo.actual_complete&&d.wo.actual_complete<d.wo.actual_start)return toast('วันที่ทำเสร็จต้องไม่ก่อนวันที่เริ่มงาน',true);
  if(!$('cf').checked)return toast('ติ๊กยืนยันการตรวจสอบก่อนส่ง',true);
  await woSaveRows(d.rows);
  await Q(sb.from('pm_work_orders').update({...d.wo,technician_confirmed_at:new Date().toISOString(),status:'pending_review'}).eq('id',id));
