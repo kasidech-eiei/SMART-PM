@@ -315,7 +315,7 @@ async function mImportGo(){const {ins,upd}=ST.imp;const b=$('impgo');b.disabled=
 async function pPlan(){
  ST.plans=await all('pm_plans','*',q=>q.eq('plan_year',ST.year).order('planned_date').order('id'));
  $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('plan')}
- ${isE()?`<button class="a" onclick="planGen()">สร้างแผนประจำปี</button><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button><button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button><button onclick="planCancelAll()">ยกเลิกแผนที่เลือก</button><button onclick="planImport()">นำเข้าแผน Excel</button><button class="d" id="pdel" onclick="planDelSel()">ลบแผนที่เลือก (0)</button>`:''}<button onclick="planExport()">ส่งออกแผน Excel</button>
+ ${isE()?`<button class="a" onclick="planGen()">สร้างแผนประจำปี</button><button class="a" onclick="planPick()">สร้างแผนรายเครื่อง</button><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button><button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button><button onclick="planCancelAll()">ยกเลิกแผนที่เลือก</button><button onclick="planImport()">นำเข้าแผน Excel</button><button class="d" id="pdel" onclick="planDelSel()">ลบแผนที่เลือก (0)</button>`:''}<button onclick="planExport()">ส่งออกแผน Excel</button>
  ${isS()?`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`:''}
  <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button></div>
  <div class="bar"><input placeholder="ค้นหาเครื่องจักร" value="${esc(ST.q)}" oninput="ST.q=this.value;planDraw()">${monthSel('planDraw()')}
@@ -395,6 +395,25 @@ async function planDelSel(){const ids=[...ST.psel];if(!ids.length)return toast('
  if(!confirm('ลบแผนที่เลือก '+ids.length+' แผน ถาวร?\nลบได้เฉพาะฉบับร่าง/ที่ยกเลิก ที่ยังไม่มีใบงาน (มีบันทึกใน audit log)'))return;
  try{let d=0,k=0;for(let i=0;i<ids.length;i+=200){const r=await Q(sb.rpc('delete_draft_plans',{p_ids:ids.slice(i,i+200)}));d+=r.deleted;k+=r.skipped}
   ST.psel=new Set();toast('ลบแล้ว '+d+' แผน'+(k?' · ข้าม '+k:''),!d);pPlan()}catch(e){fail(e)}}
+/* ---------- plan for selected machines ---------- */
+ST.pmsel=new Set();ST.pmq='';
+function pmList(){const q=ST.pmq.toLowerCase();return C.machines.filter(m=>m.status==='Active'&&m.machine_class&&(!q||[m.machine_code,m.name,m.location,m.machine_type].join(' ').toLowerCase().includes(q)))}
+function planPick(){ST.pmsel=new Set();ST.pmq='';
+ modal(`<h3 style="margin-top:0">สร้างแผนรายเครื่อง ปี ${ST.year}</h3>
+ <div class="mu" style="margin-bottom:8px">เลือกเครื่อง แล้วกำหนดวันที่ของรอบแรก ระบบสร้างรอบถัดไปให้ตามคลาส (A ทุก 4 เดือน, B ทุก 6, C ทุก 12) เฉพาะรอบที่อยู่ในปี ${ST.year} · เครื่องที่มีแผนอยู่แล้วจะถูกข้าม</div>
+ <div class="bar"><input id="pm_q" placeholder="ค้นหารหัส / ชื่อ / ที่ตั้ง" oninput="ST.pmq=this.value;pmDraw()"><label>วันที่รอบแรก <input type="date" id="pm_d" value="${ST.year}-01-15" min="${ST.year}-01-01" max="${ST.year}-12-31"></label></div>
+ <div class="tw" id="pm_l" style="max-height:300px;overflow:auto"></div>
+ <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ยกเลิก</button><button class="a" id="pm_go" onclick="planPickGo()">สร้างแผน (0 เครื่อง)</button></div>`,true);pmDraw()}
+function pmDraw(){const L=pmList(),sh=L.slice(0,150),all=L.length>0&&L.every(m=>ST.pmsel.has(m.id));
+ $('pm_l').innerHTML=`<table><tr><th><input type="checkbox" title="เลือกทั้งหมดตามการค้นหา (${L.length})" ${all?'checked':''} onchange="pmAll(this.checked)"></th><th>รหัส</th><th>ชื่อ</th><th>ที่ตั้ง</th><th>คลาส</th></tr>${sh.map(m=>`<tr><td><input type="checkbox" ${ST.pmsel.has(m.id)?'checked':''} onchange="pmOne('${m.id}',this.checked)"></td><td>${esc(m.machine_code)}</td><td>${esc(m.name)}</td><td>${esc(m.location)}</td><td class="${m.machine_class}"><b>${m.machine_class}</b></td></tr>`).join('')||'<tr><td colspan=5 class="mu">ไม่พบเครื่อง (ต้อง Active และมีคลาส)</td></tr>'}</table>${L.length>150?`<div class="mu">แสดง 150 จาก ${L.length} · ใช้ช่องค้นหาเพื่อกรอง หรือติ๊กหัวตารางเพื่อเลือกทั้งหมด</div>`:''}`;
+ $('pm_go').textContent='สร้างแผน ('+ST.pmsel.size+' เครื่อง)'}
+function pmOne(id,on){on?ST.pmsel.add(id):ST.pmsel.delete(id);pmDraw()}
+function pmAll(on){pmList().forEach(m=>on?ST.pmsel.add(m.id):ST.pmsel.delete(m.id));pmDraw()}
+async function planPickGo(){const ids=[...ST.pmsel],d=$('pm_d').value;
+ if(!ids.length)return toast('กรุณาเลือกเครื่องอย่างน้อย 1 เครื่อง',true);if(!d)return toast('กรุณาเลือกวันที่รอบแรก',true);
+ if(!confirm('สร้างแผนปี '+ST.year+' ให้ '+ids.length+' เครื่อง เริ่ม '+fd(d)+'?'))return;
+ try{let c=0,k=0;for(let i=0;i<ids.length;i+=100){const r=await Q(sb.rpc('generate_plan_for_machines',{p_year:ST.year,p_machine_ids:ids.slice(i,i+100),p_start:d}));c+=r.created;k+=r.skipped_existing}
+  closeM();toast(`สร้างแผน ${c} รายการ`+(k?` · ข้ามที่มีแล้ว ${k}`:''),!c);pPlan()}catch(e){fail(e)}}
 const mSel=()=>ST.month==='all'?null:+ST.month+1;
 async function planGen(){if(!confirm('สร้างแผน PM ปี '+ST.year+' ให้เครื่องจักรที่ใช้งานและมีคลาส?\nรายการที่มีอยู่แล้วจะถูกข้าม'))return;
  try{const r=await Q(sb.rpc('generate_pm_plan',{p_year:ST.year}));toast(`สร้างใหม่ ${r.created} · ข้ามที่มีแล้ว ${r.skipped_existing} · เครื่องที่ยังไม่ระบุคลาส ${r.machines_without_class}`);pPlan()}catch(e){fail(e)}}
