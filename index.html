@@ -4,6 +4,7 @@
 <title>Smart PM</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#050d1f;--sf:#0b1a38;--tx:#e8f0ff;--mu:#8fa6c8;--bd:#1b3358;--nv:#071530;--ac:#22b8f0;--bl:#2f80ff;--ok:#2fd27a;--wn:#f5a524;--er:#ff5a5f;--sel:#12294f;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 'Noto Sans Thai',system-ui,sans-serif;background:radial-gradient(1100px 520px at 75% -8%,#0e2f66 0,transparent 62%),var(--bg);background-attachment:fixed;color:var(--tx)}
@@ -144,7 +145,7 @@ function loginView(msg){
  <label>อีเมล</label><input id="le" type="email" autocomplete="username"><label>รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">
  <button class="a" id="lb" style="width:100%">เข้าสู่ระบบ</button></div>`;
  const go1=async()=>{$('lb').disabled=true;const {error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
-  if(error){loginView('อีเมลหรือรหัสผ่านไม่ถูกต้อง');return}await start()};
+  if(error){const m=error.message||'';loginView(/Invalid login credentials/i.test(m)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/not confirmed/i.test(m)?'บัญชียังไม่ได้ยืนยันอีเมล (ให้ผู้ดูแลติ๊ก Auto Confirm)':'เข้าสู่ระบบไม่ได้: '+m);return}await start()};
  $('lb').onclick=go1;$('lp').onkeydown=e=>{if(e.key==='Enter')go1()};
 }
 async function swRole(r){try{await Q(sb.from('profiles').update({role:r}).eq('id',ME.id));await start()}catch(e){fail(e)}}
@@ -243,7 +244,7 @@ async function pMach(){
  $('body').innerHTML=`<div class="card"><div class="bar"><input placeholder="ค้นหา รหัส / ชื่อ / ที่ตั้ง" value="${esc(ST.mq)}" oninput="ST.mq=this.value;mTab()">
  <select onchange="ST.mc=this.value;mTab()"><option value="all">ทุกคลาส</option>${['A','B','C','none'].map(c=>`<option value="${c}" ${ST.mc===c?'selected':''}>${c==='none'?'ยังไม่ระบุ':c}</option>`).join('')}</select>
  <select onchange="ST.ms=this.value;mTab()"><option value="all">ทุกสถานะ</option>${['Active','Inactive','Disposed'].map(c=>`<option ${ST.ms===c?'selected':''}>${c}</option>`).join('')}</select>
- ${isE()?'<button class="a" onclick="mEdit()">+ เพิ่มเครื่องจักร</button>':''}</div><div class="tw" id="mt"></div></div>`;mTab();
+ <button onclick="mExport()">ส่งออก Excel</button>${isE()?'<button onclick="mImport()">นำเข้า Excel</button><button class="a" onclick="mEdit()">+ เพิ่มเครื่องจักร</button>':''}</div><div class="tw" id="mt"></div></div>`;mTab();
 }
 function mTab(){const q=ST.mq.toLowerCase();
  const L=C.machines.filter(m=>(ST.mc==='all'||(ST.mc==='none'?!m.machine_class:m.machine_class===ST.mc))&&(ST.ms==='all'||m.status===ST.ms)&&(!q||[m.machine_code,m.name,m.location,m.machine_type,m.cmms_object_id].join(' ').toLowerCase().includes(q)));
@@ -256,6 +257,59 @@ function mEdit(id){const m=id?C.machines.find(x=>x.id===id):{status:'Active',mac
   if(!o.machine_code||!o.name)return toast('กรุณากรอกรหัสและชื่อเครื่อง',true);
   const r=nn(o);if(id)await Q(sb.from('machines').update(r).eq('id',id));else await Q(sb.from('machines').insert(r));
   closeM();await loadRef();toast('บันทึกแล้ว');pMach()})}
+
+/* ---------- machines: Excel export / import ---------- */
+const XCOLS=['machine_code','cmms_object_id','name','category','machine_type','manufacturer','model','serial_number','capacity','motor_spec','location','department','plant_code','install_date','machine_class','responsible_technician','status','remarks'];
+function xlReady(){if(typeof XLSX==='undefined'){toast('โหลดตัวอ่าน Excel ไม่สำเร็จ (ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า)',true);return false}return true}
+function mExport(){if(!xlReady())return;
+ const rows=C.machines.slice().sort((a,b)=>String(a.machine_code).localeCompare(String(b.machine_code))).map(m=>{const o={'machine_id (ห้ามแก้)':m.machine_id};
+  XCOLS.forEach(k=>o[k]=k==='responsible_technician'?(m.responsible_technician_id?tname(m.responsible_technician_id):''):(m[k]??''));return o});
+ const ws=XLSX.utils.json_to_sheet(rows,{header:['machine_id (ห้ามแก้)',...XCOLS]});ws['!cols']=['machine_id (ห้ามแก้)',...XCOLS].map(()=>({wch:18}));
+ const help=[['วิธีใช้'],['1. แก้ข้อมูลในชีต Machines แล้วบันทึกเป็น .xlsx'],['2. เพิ่มเครื่องใหม่: เพิ่มแถวด้านล่าง (ต้องมี machine_code และ name)'],['3. กลับมาที่หน้าเครื่องจักร กด "นำเข้า Excel" ระบบจะแสดงตัวอย่างก่อนบันทึก'],
+ ['- ใช้ machine_code เป็นตัวจับคู่ ห้ามแก้ machine_code ของเครื่องเดิม (ถ้าแก้ ระบบจะมองเป็นเครื่องใหม่)'],['- ช่องที่ว่าง = ไม่เปลี่ยนค่าเดิม (นำเข้าแล้วลบค่าไม่ได้ ให้ลบค่าผ่านหน้าแก้ไข)'],
+ ['- machine_class: A / B / C หรือเว้นว่าง'],['- status: Active / Inactive / Disposed'],['- install_date: รูปแบบ 2024-05-31 หรือ 31/05/2024'],['- responsible_technician: พิมพ์ชื่อช่างให้ตรงกับในระบบ'],['- ไม่มีการลบข้อมูล หากเลิกใช้เครื่องให้ตั้ง status เป็น Inactive']];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Machines');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(help),'คำอธิบาย');
+ XLSX.writeFile(wb,'SmartPM_machines_'+new Date().toISOString().slice(0,10)+'.xlsx');toast('ส่งออก '+rows.length+' รายการแล้ว')}
+function mImport(){if(!xlReady())return;pick('.xlsx,.xls,.csv',async f=>{try{
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Machines']||wb.Sheets[wb.SheetNames[0]];
+ const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});if(!raw.length)return toast('ไม่พบข้อมูลในไฟล์',true);
+ const hdr=Object.keys(raw[0]);if(!hdr.includes('machine_code')||!hdr.includes('name'))return toast('หัวคอลัมน์ไม่ถูกต้อง ต้องมี machine_code และ name (ใช้ไฟล์จากปุ่ม "ส่งออก Excel")',true);
+ const S=v=>v==null?'':String(v).trim();
+ const D=v=>{if(v===''||v==null)return'';if(typeof v==='number'&&v>20000&&v<80000)return new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5).toISOString().slice(0,10);
+  const s=S(v);let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m){let y=+m[3];if(y>2400)y-=543;return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return null};
+ const byCode=new Map(C.machines.map(m=>[m.machine_code,m])),seen=new Set(),techByName=new Map(C.techs.map(t=>[t.name.trim().toLowerCase(),t.id]));
+ const ins=[],upd=[],errs=[];let same=0;
+ raw.forEach((r,i)=>{const ln=i+2,code=S(r.machine_code),name=S(r.name);if(!code&&!name&&!hdr.every(h=>S(r[h])===''))return errs.push([ln,code||'-','ไม่มีรหัสเครื่อง/ชื่อ']);if(!code&&!name)return;
+  const er=[];if(!code)er.push('ไม่มี machine_code');if(seen.has(code))er.push('machine_code ซ้ำในไฟล์');seen.add(code);
+  const o={};XCOLS.forEach(k=>{if(k==='responsible_technician')return;const v=S(r[k]);if(v!=='')o[k]=v});
+  if(o.install_date){const d=D(r.install_date);if(!d)er.push('วันที่ติดตั้งผิดรูปแบบ');else o.install_date=d}
+  if(o.machine_class){o.machine_class=o.machine_class.toUpperCase();if(!['A','B','C'].includes(o.machine_class))er.push('machine_class ต้องเป็น A/B/C')}
+  if(o.status){const s=['Active','Inactive','Disposed'].find(x=>x.toLowerCase()===o.status.toLowerCase());if(!s)er.push('status ต้องเป็น Active/Inactive/Disposed');else o.status=s}
+  const tn=S(r.responsible_technician);if(tn){const id=techByName.get(tn.toLowerCase());if(!id)er.push('ไม่พบช่างชื่อ "'+tn+'"');else o.responsible_technician_id=id}
+  const ex=byCode.get(code);
+  if(!ex&&!name)er.push('เครื่องใหม่ต้องมี name');
+  if(er.length)return errs.push([ln,code||'-',er.join(', ')]);
+  if(!ex){ins.push(o);return}
+  const ch={},diff=[];for(const k in o){if(k==='machine_code')continue;const a=S(ex[k]).slice(0,k==='install_date'?10:undefined),b=S(o[k]);if(a!==b){ch[k]=o[k];diff.push(k+': '+(a||'(ว่าง)')+' → '+b)}}
+  if(diff.length)upd.push({id:ex.id,code,ch,diff});else same++});
+ ST.imp={ins,upd};
+ modal(`<h3 style="margin-top:0">ตัวอย่างการนำเข้า Excel</h3><div class="mu">ไฟล์: ${esc(f.name)} · ${raw.length} แถว</div>
+ <div class="bar" style="margin:10px 0"><span class="tag ok">เพิ่มใหม่ ${ins.length}</span><span class="tag wn">แก้ไข ${upd.length}</span><span class="tag">ไม่เปลี่ยน ${same}</span><span class="tag er">ผิดพลาด ${errs.length}</span></div>
+ ${errs.length?`<b class="er">แถวที่ผิดพลาด (จะถูกข้าม)</b><div class="tw" style="max-height:140px;overflow:auto"><table class="wrap">${errs.slice(0,50).map(e=>`<tr><td>แถว ${e[0]}</td><td>${esc(e[1])}</td><td>${esc(e[2])}</td></tr>`).join('')}</table></div>`:''}
+ ${upd.length?`<b>ตัวอย่างการแก้ไข</b><div class="tw" style="max-height:200px;overflow:auto"><table class="wrap">${upd.slice(0,40).map(u=>`<tr><td>${esc(u.code)}</td><td>${u.diff.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>${upd.length>40?`<div class="mu">แสดง 40 จาก ${upd.length} รายการ</div>`:''}`:''}
+ <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ยกเลิก</button><button class="a" id="impgo" ${ins.length+upd.length?'':'disabled'} onclick="mImportGo()">ยืนยันนำเข้า ${ins.length+upd.length} รายการ</button></div>`,true);
+ }catch(e){fail(e)}})}
+async function mImportGo(){const {ins,upd}=ST.imp;const b=$('impgo');b.disabled=true;let ok=0,bad=[];
+ try{for(let i=0;i<ins.length;i+=50){const ch=ins.slice(i,i+50);b.textContent=`กำลังบันทึก... ${ok}/${ins.length+upd.length}`;
+   const {error}=await sb.from('machines').insert(ch);if(error){for(const o of ch){const r=await sb.from('machines').insert(o);if(r.error)bad.push(o.machine_code+': '+r.error.message);else ok++}}else ok+=ch.length}
+  for(let i=0;i<upd.length;i+=8){b.textContent=`กำลังบันทึก... ${ok}/${ins.length+upd.length}`;
+   const rs=await Promise.all(upd.slice(i,i+8).map(u=>sb.from('machines').update(u.ch).eq('id',u.id)));
+   rs.forEach((r,j)=>{if(r.error)bad.push(upd[i+j].code+': '+r.error.message);else ok++})}
+ }catch(e){bad.push(e.message||String(e))}
+ await loadRef();closeM();
+ if(bad.length){modal(`<h3 style="margin-top:0">นำเข้าเสร็จบางส่วน</h3><p>สำเร็จ ${ok} รายการ · ไม่สำเร็จ ${bad.length} รายการ</p><div class="tw" style="max-height:240px;overflow:auto"><table class="wrap">${bad.slice(0,50).map(x=>`<tr><td>${esc(x)}</td></tr>`).join('')}</table></div><div style="text-align:right;margin-top:10px"><button class="a" onclick="closeM();pMach()">ปิด</button></div>`)}
+ else toast('นำเข้าสำเร็จ '+ok+' รายการ');pMach()}
 
 /* ---------- plans ---------- */
 async function pPlan(){
