@@ -44,7 +44,7 @@ h2{margin:0;font-size:22px;color:#fff}h2 small{display:block;font-size:12px;colo
 .wrap td{white-space:normal}
 input,select,textarea,button{font:inherit;color:var(--tx);background:#0a1a38;border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
 button{cursor:pointer}button:hover{border-color:var(--ac)}button.p{background:var(--bl);color:#fff;border-color:var(--bl)}button.a{background:linear-gradient(90deg,#22b8f0,#2f80ff);color:#04162e;border-color:transparent;font-weight:700}
-button.s{padding:3px 8px;font-size:12px}button:disabled{opacity:.5}
+.kb{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}.kcol{background:#081a3a66;border:1px solid var(--bd);border-radius:12px;padding:10px}.kcol>h4{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}.kc{background:#0d2147;border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:10px;padding:9px 10px;margin-bottom:8px}.kc b{display:block}.kc .mu{font-size:12px}.kc.er{border-left-color:#ef4444}.kc.wn{border-left-color:#f59e0b}.kc.ok{border-left-color:#22c55e}button.s{padding:3px 8px;font-size:12px}button:disabled{opacity:.5;cursor:not-allowed}button.d{border-color:#7f2a3a;color:#ff9aa8}button.d:hover:not(:disabled){background:#3a1626}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-right:10px;margin-right:4px;border-right:1px solid var(--bd)}.grp:last-child{border:0}.grp>small{color:#7f93b5;font-size:11px;width:100%}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 a{color:var(--ac)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
@@ -60,7 +60,7 @@ a{color:var(--ac)}
 #toast.bad{background:#7f1d1d;border-color:var(--er)}
 .login{max-width:360px;margin:9vh auto;padding:0 16px;text-align:center}.login img{width:120px;height:120px;border-radius:50%;margin-bottom:8px}.login input{width:100%;margin:6px 0 12px}.login label{display:block;text-align:left}
 details summary{cursor:pointer}
-@media(max-width:760px){#app{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding:8px}.brand{width:100%;margin:2px 4px 6px}.keep{display:none}nav a{margin:0;padding:6px 10px}main{padding:12px}.fg{grid-template-columns:1fr}.fg .w{grid-column:1}}
+@media(max-width:760px){#app{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:4px;padding:8px;align-items:center;position:sticky;top:0;z-index:20}.brand{width:auto;flex-shrink:0;margin:0 8px 0 2px}.brand small{display:none}.keep{display:none}nav a{margin:0;padding:6px 10px;white-space:nowrap;flex-shrink:0}.grp{border:0;padding:0;margin:0}main{padding:12px}.fg{grid-template-columns:1fr}.fg .w{grid-column:1}}
 </style></head><body>
 <div id="app"></div>
 <div id="md"><div class="box" id="mb"></div></div><div id="toast"></div>
@@ -157,14 +157,14 @@ async function start(){
   if(!ME||!ME.is_active){$('app').innerHTML=`<div class="login"><h2>บัญชียังไม่ได้เปิดใช้งาน</h2><p>แจ้งผู้ดูแลระบบ (Engineer) ให้เปิดใช้งานบัญชี ${esc(user.email)}</p><button onclick="logout()">ออกจากระบบ</button></div>`;return}
   await loadRef();
   MY=C.techs.find(t=>t.user_id===ME.id)||null;
-  shell();go('dash');
+  shell();go(isT()?'tech':'dash');
  }catch(e){fail(e);loginView()}
 }
 async function loadRef(){
  C.machines=await all('machines','*',q=>q.order('machine_code').order('id'));
  C.techs=await Q(sb.from('technicians').select('*').order('name'));
 }
-const MENU=()=>[['dash','แดชบอร์ด'],...(isT()?[]:[['plan','แผน PM']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง']]:[])];
+const MENU=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT()?'แดชบอร์ดของฉัน':'ติดตามงานช่าง'],...(isT()?[]:[['plan','แผน PM']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง']]:[])];
 function shell(){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=LOGO;
  $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar" style="margin:0"><span class="mu">${esc(ME.full_name||ME.email)}${ME.is_admin?' · <b>Admin</b>':''}</span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:`<span class="mu">· ${RL[ME.role]}</span>`}<button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
 }
@@ -315,8 +315,10 @@ async function mImportGo(){const {ins,upd}=ST.imp;const b=$('impgo');b.disabled=
 async function pPlan(){
  ST.plans=await all('pm_plans','*',q=>q.eq('plan_year',ST.year).order('planned_date').order('id'));
  $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('plan')}
- ${isE()?`<button class="a" onclick="planGen()">สร้างแผนประจำปี</button><button class="a" onclick="planPick()">สร้างแผนรายเครื่อง</button><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button><button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button><button onclick="planCancelAll()">ยกเลิกแผนที่เลือก</button><button onclick="planImport()">นำเข้าแผน Excel</button><button class="d" id="pdel" onclick="planDelSel()">ลบแผนที่เลือก (0)</button>`:''}<button onclick="planExport()">ส่งออกแผน Excel</button>
- ${isS()?`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`:''}
+ ${isE()?`<div class="grp"><small>1) สร้างแผน</small><button class="a" onclick="planGen()" title="สร้างให้เครื่องที่ใช้งานและมีคลาสทั้งหมด">สร้างแผนประจำปี (ทั้งโรงงาน)</button><button class="a" onclick="planPick()">สร้างแผนรายเครื่อง</button></div>
+ <div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button>`:''}${isS()?`<div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button></div>`:''}${isE()?`<button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button></div>
+ <div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button><button onclick="planImport()">นำเข้าแผน Excel</button></div>
+ <div class="grp"><small>ยกเลิก / ลบ</small><button class="d" onclick="planCancelAll()" title="ยกเลิกแผนทั้งหมดตามปีและเดือนที่เลือกในตัวกรอง">ยกเลิกแผนตามตัวกรอง</button><button class="d" id="pdel" onclick="planDelSel()" disabled>ลบแผนที่เลือก (0)</button></div>`:`<div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button></div>`}
  <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button></div>
  <div class="bar"><input placeholder="ค้นหาเครื่องจักร" value="${esc(ST.q)}" oninput="ST.q=this.value;planDraw()">${monthSel('planDraw()')}
  <select onchange="ST.cls=this.value;planDraw()"><option value="all">ทุกคลาส</option>${['A','B','C'].map(c=>`<option ${ST.cls===c?'selected':''}>${c}</option>`).join('')}</select>
@@ -387,7 +389,7 @@ async function planImportGo(){const u=ST.pimp,b=$('pimpgo');b.disabled=true;let 
  if(bad.length)modal(`<h3 style="margin-top:0">บันทึกบางส่วน</h3><p>สำเร็จ ${ok} · ไม่สำเร็จ ${bad.length}</p><div class="tw" style="max-height:240px;overflow:auto"><table class="wrap">${bad.slice(0,50).map(x=>`<tr><td>${esc(x)}</td></tr>`).join('')}</table></div><div style="text-align:right;margin-top:10px"><button class="a" onclick="closeM();pPlan()">ปิด</button></div>`);
  else toast('บันทึก '+ok+' แผนแล้ว');pPlan()}
 ST.psel=new Set();
-function planSelCount(){const b=$('pdel');if(b)b.textContent='ลบแผนที่เลือก ('+ST.psel.size+')'}
+function planSelCount(){const b=$('pdel');if(b){b.textContent='ลบแผนที่เลือก ('+ST.psel.size+')';b.disabled=!ST.psel.size}}
 function planSel(id,on){on?ST.psel.add(id):ST.psel.delete(id);planDraw()}
 function planSelAll(on){planList().filter(p=>['draft','cancelled'].includes(p.status)).forEach(p=>on?ST.psel.add(p.id):ST.psel.delete(p.id));planDraw()}
 async function planDelOne(id){ST.psel=new Set([id]);await planDelSel()}
@@ -474,9 +476,9 @@ async function woSubmit(id){try{const d=woRead();
  if(!$('cf').checked)return toast('ติ๊กยืนยันการตรวจสอบก่อนส่ง',true);
  await woSaveRows(d.rows);
  await Q(sb.from('pm_work_orders').update({...d.wo,technician_confirmed_at:new Date().toISOString(),status:'pending_review'}).eq('id',id));
- closeM();toast('ส่งผลตรวจแล้ว รอตรวจสอบ');pWo()}catch(e){fail(e)}}
+ closeM();toast('ส่งผลตรวจแล้ว รอตรวจสอบ');PAGES[V]()}catch(e){fail(e)}}
 async function woReview(id,ok){try{const n=$('rvn').value.trim();if(!ok&&!n)return toast('ใส่เหตุผลที่ส่งกลับ',true);
- await Q(sb.from('pm_work_orders').update({status:ok?'completed':'in_progress',review_note:n||null}).eq('id',id));closeM();toast(ok?'ปิดงานแล้ว':'ส่งกลับให้ช่างแล้ว');pWo()}catch(e){fail(e)}}
+ await Q(sb.from('pm_work_orders').update({status:ok?'completed':'in_progress',review_note:n||null}).eq('id',id));closeM();toast(ok?'ปิดงานแล้ว':'ส่งกลับให้ช่างแล้ว');PAGES[V]()}catch(e){fail(e)}}
 
 /* ---------- abnormalities ---------- */
 async function pAbn(){
@@ -563,6 +565,45 @@ async function tplDel(){const t=ST.tpls.find(x=>x.id===ST.ct);if(!t)return;if(!c
  try{await Q(sb.rpc('delete_checklist_template',{p_id:t.id}));ST.ct='';toast('ลบประเภทแล้ว');pChk()}catch(e){fail(e)}}
 async function itemTog(id){const i=ST.items.find(x=>x.id===id);try{await Q(sb.from('checklist_items').update({is_active:!i.is_active}).eq('id',id));pChk()}catch(e){fail(e)}}
 
+/* ---------- technician tracking board ---------- */
+ST.tdt='all';
+async function pTech(){
+ const y=new Date().getFullYear();
+ const all_=await all('v_work_orders','*',q=>q.gte('planned_date',(y-1)+'-12-01').lte('planned_date',(y+1)+'-12-31').order('planned_date').order('id'));
+ ST.tw=all_;
+ const sel=isT()?'':`<div class="bar"><span>ช่าง</span><select onchange="ST.tdt=this.value;tDraw()"><option value="all">ทุกคน</option>${techOpts().map(([i,n])=>`<option value="${i}" ${ST.tdt===i?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="mu">แสดงงานที่ยังไม่เสร็จทั้งหมด + งานที่เสร็จใน 30 วันล่าสุด</span></div>`;
+ if(isT()&&!MY){$('body').innerHTML='<div class="card"><b>บัญชีนี้ยังไม่ได้ผูกกับรายชื่อช่าง</b><div class="mu">แจ้งผู้ดูแลระบบให้ผูกบัญชีที่หน้า ผู้ใช้และช่าง จึงจะเห็นงานของตัวเอง</div></div>';return}
+ $('body').innerHTML=sel+'<div id="tv"></div>';tDraw()}
+function tDraw(){
+ const td=new Date().toLocaleDateString('en-CA'),add=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toLocaleDateString('en-CA')};
+ const wk=add(7),ago=add(-30),mo=td.slice(0,7);
+ let L=ST.tw;if(isT())L=L.filter(w=>MY&&w.technician_id===MY.id);else if(ST.tdt!=='all')L=L.filter(w=>w.technician_id===ST.tdt);
+ const open=L.filter(w=>!['completed','cancelled'].includes(w.status));
+ const cat={over:[],soon:[],doing:[],rev:[],later:[],done:[]};
+ open.forEach(w=>{if(w.status==='pending_review')cat.rev.push(w);else if(w.is_overdue||w.planned_date<td)cat.over.push(w);else if(w.status==='in_progress')cat.doing.push(w);else if(w.planned_date<=wk)cat.soon.push(w);else cat.later.push(w)});
+ cat.done=L.filter(w=>w.status==='completed'&&w.planned_date>=ago).reverse();
+ const ret=w=>w.status==='in_progress'&&w.review_note;
+ const doneMo=L.filter(w=>w.status==='completed'&&w.planned_date.slice(0,7)===mo).length;
+ const yrAll=L.filter(w=>w.planned_date.slice(0,4)===td.slice(0,4)&&w.status!=='cancelled'),yrDone=yrAll.filter(w=>w.status==='completed').length;
+ const card=(w,cls)=>{const mine=isT()&&MY&&w.technician_id===MY.id;
+  return`<div class="kc ${cls||''}"><b>${esc(mname(w.machine_id))}</b><div class="mu">${esc(w.wo_number)} · กำหนด ${fd(w.planned_date)}${w.machine_class?' · คลาส '+w.machine_class:''}</div>
+  <div class="mu">${isT()?'':esc(tname(w.technician_id))+' · '}${WS[w.status]}${ret(w)?' · <span class="wn">ส่งกลับให้แก้ไข</span>':''}</div>
+  <div style="margin-top:6px">${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="tStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></div></div>`};
+ const col=(t,a,cls)=>`<div class="kcol"><h4><span>${t}</span><span class="tag ${cls==='er'&&a.length?'er':''}">${a.length}</span></h4>${a.slice(0,40).map(w=>card(w,cls)).join('')||'<div class="mu">ไม่มีงาน</div>'}${a.length>40?`<div class="mu">แสดง 40 จาก ${a.length}</div>`:''}</div>`;
+ let sum='';
+ if(!isT()&&ST.tdt==='all'){
+  const rows=techOpts().map(([id,n])=>{const x=ST.tw.filter(w=>w.technician_id===id),o=x.filter(w=>!['completed','cancelled'].includes(w.status));
+   return[id,n,o.filter(w=>(w.is_overdue||w.planned_date<td)&&w.status!=='pending_review').length,o.filter(w=>!w.is_overdue&&w.planned_date>=td&&w.planned_date<=wk&&['planned','assigned'].includes(w.status)).length,o.filter(w=>w.status==='in_progress').length,o.filter(w=>w.status==='pending_review').length,x.filter(w=>w.status==='completed'&&w.planned_date.slice(0,7)===mo).length]});
+  sum=`<div class="card"><b>สรุปรายช่าง</b><div class="tw"><table><tr><th>ช่าง</th><th>เลยกำหนด</th><th>ถึงกำหนด 7 วัน</th><th>กำลังทำ</th><th>รอตรวจ</th><th>เสร็จเดือนนี้</th><th></th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td class="${r[2]?'er':''}">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td><button class="s" onclick="ST.tdt='${r[0]}';pTech()">ดูงาน</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีช่าง</td></tr>'}</table></div></div>`}
+ $('tv').innerHTML=`<div class="kpis">
+  <div class="kpi" style="--ac:#ef4444"><div class="mu">เลยกำหนด</div><b style="font-size:26px">${cat.over.length}</b></div>
+  <div class="kpi" style="--ac:#f59e0b"><div class="mu">ถึงกำหนดใน 7 วัน</div><b style="font-size:26px">${cat.soon.length}</b></div>
+  <div class="kpi" style="--ac:#2f80ff"><div class="mu">กำลังดำเนินการ</div><b style="font-size:26px">${open.filter(w=>w.status==='in_progress').length}</b></div>
+  <div class="kpi" style="--ac:#a855f7"><div class="mu">รอตรวจสอบ</div><b style="font-size:26px">${cat.rev.length}</b></div>
+  <div class="kpi" style="--ac:#22c55e"><div class="mu">เสร็จเดือนนี้</div><b style="font-size:26px">${doneMo}</b></div>
+  <div class="kpi" style="--ac:#06b6d4"><div class="mu">เสร็จทั้งปี</div><b style="font-size:26px">${yrAll.length?Math.round(yrDone*100/yrAll.length):0}%</b><div class="mu">${yrDone}/${yrAll.length} ใบ</div></div></div>${sum}
+ <div class="kb">${col('เลยกำหนด',cat.over,'er')}${col('ถึงกำหนดใน 7 วัน',cat.soon,'wn')}${col('กำลังดำเนินการ',cat.doing,'')}${col('รอตรวจสอบ',cat.rev,'')}${col('เสร็จแล้ว (30 วัน)',cat.done,'ok')}${col('งานล่วงหน้า',cat.later,'')}</div>`}
+async function tStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));await pTech();woOpen(id)}catch(e){fail(e)}}
 /* ---------- users & technicians (Engineer) ---------- */
 async function pUsers(){
  const [P,T]=await Promise.all([Q(sb.from('profiles').select('*').order('email')),Q(sb.from('technicians').select('*').order('name'))]);ST.profiles=P;
@@ -580,7 +621,7 @@ async function techDel(id){const t=C.techs.find(x=>x.id===id);if(!confirm('ล�
 async function techLink(id,u){try{await Q(sb.from('technicians').update({user_id:u||null}).eq('id',id));await loadRef();toast('ผูกบัญชีแล้ว')}catch(e){fail(e);pUsers()}}
 async function techAct(id,v){try{await Q(sb.from('technicians').update({is_active:v}).eq('id',id));await loadRef()}catch(e){fail(e);pUsers()}}
 
-const PAGES={dash:pDash,mach:pMach,plan:pPlan,wo:pWo,abn:pAbn,parts:pParts,hist:pHist,ext:pExt,chk:pChk,users:pUsers};
+const PAGES={tech:pTech,dash:pDash,mach:pMach,plan:pPlan,wo:pWo,abn:pAbn,parts:pParts,hist:pHist,ext:pExt,chk:pChk,users:pUsers};
 $('md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 boot();
 </script></body></html>
