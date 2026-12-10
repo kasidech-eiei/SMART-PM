@@ -62,6 +62,14 @@ a{color:var(--ac)}
 details summary{cursor:pointer}
 
 /* ===== polish ===== */
+.brand{gap:12px;margin:0 0 14px;padding:4px 6px 16px;border-bottom:1px solid var(--bd)}
+.brand img{width:54px;height:54px;box-shadow:0 0 0 2px #1b3358,0 6px 16px #00000060}
+.brand b{font-size:24px;letter-spacing:2px;font-weight:800;line-height:1;background:linear-gradient(90deg,#fff,#8fd8f5);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:5px}
+.brand small{display:block;font-size:10px;line-height:1.35;letter-spacing:.4px;color:#7fcfe8;text-transform:uppercase}
+.nh{margin:0 0 6px;padding:0 12px 5px;border-bottom:1px solid #12284d}
+.ng{margin-bottom:18px}
+nav a{border-radius:10px;font-weight:500}
+nav a svg{opacity:.85}nav a.on svg{opacity:1}
 main{padding:0 28px 28px;max-width:1600px;margin:0 auto;width:100%}
 header{position:sticky;top:0;z-index:15;margin:0 -28px 18px;padding:14px 28px;background:#050d1fe6;backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
 h2{font-size:24px;letter-spacing:.2px}
@@ -201,7 +209,7 @@ function shell(){let l=document.querySelector('link[rel=icon]');if(!l){l=documen
 const ICON={"dash": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "tech": "M3 3v18h18M7 15l4-4 3 3 5-6", "plan": "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "wo": "M9 2h6v4H9zM6 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1M9 14l2 2 4-4", "abn": "M12 3l10 18H2zM12 10v5M12 18h.01", "mach": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", "chk": "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", "parts": "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", "hist": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "ext": "M3 7h18v13H3zM8 7V4h8v3", "users": "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "mc": "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z", "ok": "M20 6L9 17l-5-5", "clock": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "pct": "M19 5L5 19M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]||ICON.dash}"/></svg>`;
 function nav(){const M=MENU(),by=Object.fromEntries(M.map(m=>[m[0],m[1]]));
- $('nav').innerHTML=`<div class="brand"><img src="${LOGO}" alt="Thai Summit Group"><div><b>CPMS</b><small>Computerized Preventive Maintenance System</small></div></div>`+
+ $('nav').innerHTML=`<div class="brand"><img src="${LOGO}" alt="Thai Summit Group"><div><b>CPMS</b><small>Computerized Preventive<br>Maintenance System</small></div></div>`+
  GROUPS.map(([g,ks])=>{const it=ks.filter(k=>by[k]);return it.length?`<div class="ng"><div class="nh">${g}</div>${it.map(k=>`<a tabindex="0" class="${V===k?'on':''}" onclick="go('${k}')">${ic(k)}<span>${by[k]}</span></a>`).join('')}</div>`:''}).join('')+'<div class="keep">Keep<b>Your Machine Running</b></div>'}
 async function go(v){V=v;nav();$('ttl').textContent=(MENU().find(m=>m[0]===v)||[,''])[1];$('body').innerHTML='<div class="mu">กำลังโหลด...</div>';
  try{await PAGES[v]()}catch(e){fail(e);$('body').innerHTML='<div class="er">โหลดข้อมูลไม่สำเร็จ</div>'}}
@@ -492,7 +500,7 @@ async function woOpen(id,fix){
   ${fix?'<div class="wn" style="margin-top:10px">โหมดแก้ไขข้อมูล: การแก้ไขทุกครั้งต้องระบุเหตุผล และถูกบันทึกในประวัติ/audit log</div><div class="fg"><div class="w"><label>เหตุผลในการแก้ไข *</label><textarea id="fxr" rows="2"></textarea></div></div>':''}
   ${rv?'<div class="fg" style="margin-top:10px"><div class="w"><label>ความเห็นผู้ตรวจ (จำเป็นเมื่อส่งกลับ)</label><textarea id="rvn" rows="2"></textarea></div></div>':''}
   ${hist.length?`<details style="margin-top:10px"><summary>ประวัติสถานะ (${hist.length})</summary>${hist.map(h=>`<div class="mu">${new Date(h.acted_at).toLocaleString('th-TH')} · ${h.from_status||h.to_status?esc(h.from_status||'')+' → '+esc(h.to_status||''):esc(h.action)}${h.note&&h.action==='dates_edited'?' · '+esc(h.note):''}</div>`).join('')}</details>`:''}
-  <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ปิด</button>${fix?`<button class="a" onclick="woFixSave('${id}')">บันทึกการแก้ไข</button>`:''}${ed&&!fix?`<button onclick="woSave('${id}')">บันทึกร่าง</button><button class="a" onclick="woSubmit('${id}')">ส่งผลตรวจ</button>`:''}${!isT()&&!fix&&w.status!=='cancelled'?`<button onclick="woOpen('${id}',true)">แก้ไขข้อมูล</button>`:''}${isE()&&!fix?`<button class="d" onclick="woDelete('${id}')">ลบใบงาน</button>`:''}${rv?`<button onclick="woReview('${id}',false)">ส่งกลับแก้ไข</button><button class="a" onclick="woReview('${id}',true)">อนุมัติปิดงาน</button>`:''}</div>`,true);
+  <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="closeM()">ปิด</button>${fix?`<button class="a" onclick="woFixSave('${id}')">บันทึกการแก้ไข</button>`:''}${ed&&!fix?`<button onclick="woSave('${id}')">บันทึกร่าง</button><button class="a" onclick="woSubmit('${id}')">ส่งผลตรวจ</button>`:''}${!fix?`<button onclick="woPdf('${id}')">พิมพ์ / PDF</button>`:''}${!isT()&&!fix&&w.status!=='cancelled'?`<button onclick="woOpen('${id}',true)">แก้ไขข้อมูล</button>`:''}${isE()&&!fix?`<button class="d" onclick="woDelete('${id}')">ลบใบงาน</button>`:''}${rv?`<button onclick="woReview('${id}',false)">ส่งกลับแก้ไข</button><button class="a" onclick="woReview('${id}',true)">อนุมัติปิดงาน</button>`:''}</div>`,true);
  }catch(e){fail(e)}
 }
 function phCell(it,i,ed){return [['before','ก่อน'],['after','หลัง']].map(([k,l])=>{const p=it['photo_'+k+'_url'];return `<div style="white-space:nowrap">${l}: ${p?vbtn(p):'<span class="mu">-</span>'}${ed?` <label class="s" style="cursor:pointer;border:1px solid var(--bd);border-radius:8px;padding:3px 8px;display:inline-block">${p?'เปลี่ยน':'ถ่าย/เลือก'}<input type="file" accept="image/*" style="display:none" onchange="woPhoto(${i},'${k}',this)"></label>`:''}</div>`}).join('')}
@@ -513,6 +521,57 @@ function woDelete(id){const w=ST.cur.w;
   if(!o.r)return toast('ระบุเหตุผล',true);
   if(!confirm('ยืนยันลบใบงาน '+w.wo_number+' พร้อมผลตรวจทั้งหมด?\n(รายการความผิดปกติและการใช้อะไหล่ที่เกี่ยวข้องจะคงอยู่ แผนยังอยู่ สร้างใบงานใหม่ได้)'))return;
   await Q(sb.rpc('delete_work_order',{p_wo:id,p_reason:o.r}));closeM();toast('ลบใบงานแล้ว (เก็บสำเนาไว้ใน audit log)');PAGES[V]()})}
+/* ---------- print / PDF of a work order ---------- */
+async function signedPath(pth){if(!pth)return'';if(/^https?:\/\//.test(pth))return pth;try{const {data}=await sb.storage.from('pm-files').createSignedUrl(pth,3600);return data?data.signedUrl:''}catch(e){return''}}
+async function woPdf(id){
+ const win=window.open('','_blank');if(!win)return toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up',true);
+ win.document.write('<p style="font:16px sans-serif;padding:20px">กำลังสร้างเอกสาร...</p>');
+ try{
+  const w=await Q(sb.from('pm_work_orders').select('*').eq('id',id).single());
+  const items=await Q(sb.from('pm_inspection_results').select('*').eq('work_order_id',id).order('category').order('item_text'));
+  const m=C.machines.find(x=>x.id===w.machine_id)||{};
+  let rv='';if(w.reviewed_by){try{const p=await Q(sb.from('profiles').select('full_name,email').eq('id',w.reviewed_by).maybeSingle());rv=p?(p.full_name||p.email):''}catch(e){}}
+  const ph=await Promise.all(items.map(async it=>[await signedPath(it.photo_before_url),await signedPath(it.photo_after_url)]));
+  const cnt=k=>items.filter(i=>i.result===k).length,cats=[...new Set(items.map(i=>i.category))];
+  const dt=t=>t?fd(ldate(t)):'-',e=esc;
+  const photos=items.map((it,i)=>[it,ph[i]]).filter(([it,p])=>p[0]||p[1]);
+  const html=`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${e(w.wo_number)} - ${e(m.machine_code||'')}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:12px/1.5 'Noto Sans Thai',Tahoma,sans-serif;color:#111;margin:0;background:#eef1f6}
+.tb{position:sticky;top:0;background:#12326a;color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:13px}.tb button{font:inherit;padding:5px 14px;border-radius:6px;border:0;background:#22b8f0;color:#04162e;font-weight:700;cursor:pointer}.tb label{cursor:pointer}
+.pg{background:#fff;max-width:210mm;margin:12px auto;padding:12mm;box-shadow:0 2px 12px #0003}
+.hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #12326a;padding-bottom:8px;margin-bottom:10px}.hd img{width:54px;height:54px;border-radius:50%}
+.hd h1{margin:0;font-size:17px;color:#12326a}.hd small{color:#555}.hd .no{margin-left:auto;text-align:right}.hd .no b{font-size:16px}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #b9c3d6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#e8eef9;font-weight:600}
+.kv td:nth-child(odd){background:#f3f6fb;font-weight:600;width:17%}.kv td:nth-child(even){width:33%}
+h3{margin:12px 0 5px;font-size:13px;color:#12326a;border-left:4px solid #22b8f0;padding-left:7px}
+.P{color:#0a7a3d;font-weight:700}.F{color:#c1121f;font-weight:700}.g td{background:#dfe7f5;font-weight:700}
+.sum span{display:inline-block;margin-right:14px;padding:2px 10px;border-radius:99px;border:1px solid #b9c3d6}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ph div{border:1px solid #b9c3d6;padding:4px;break-inside:avoid}.ph img{width:100%;height:120px;object-fit:cover}.ph small{display:block;color:#444}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg div{border-top:1px solid #111;padding-top:4px;text-align:center;margin-top:34px}
+.ft{margin-top:14px;color:#777;font-size:10px;text-align:center}
+.nophoto .ph,.nophoto .phh{display:none}
+@media print{body{background:#fff}.tb{display:none}.pg{box-shadow:none;margin:0;padding:0;max-width:none}}
+</style></head><body>
+<div class="tb"><button onclick="print()">พิมพ์ / บันทึกเป็น PDF</button><label><input type="checkbox" id="pc" checked onchange="document.body.classList.toggle('nophoto',!this.checked)"> แสดงรูปถ่าย</label><span>เลือก "Save as PDF" ที่ปลายทางของหน้าต่างพิมพ์</span></div>
+<div class="pg">
+<div class="hd"><img src="${LOGO}"><div><h1>ใบงานบำรุงรักษาเชิงป้องกัน (PM Work Order)</h1><small>Thai Summit Group · CPMS</small></div><div class="no"><b>${e(w.wo_number)}</b><br><small>สถานะ: ${e(WS[w.status]||w.status)}</small></div></div>
+<table class="kv"><tr><td>เครื่องจักร</td><td>${e(m.machine_code||'')} ${e(m.name||'')}</td><td>ประเภท / คลาส</td><td>${e(m.machine_type||'-')} / ${e(w.machine_class||m.machine_class||'-')}</td></tr>
+<tr><td>ที่ตั้ง / แผนก</td><td>${e(m.location||'-')} / ${e(m.department||'-')}</td><td>รุ่น / ผู้ผลิต</td><td>${e(m.model||'-')} / ${e(m.manufacturer||'-')}</td></tr>
+<tr><td>กำหนดตามแผน</td><td>${dt(w.planned_date)}</td><td>ผู้ปฏิบัติงาน</td><td>${e(tname(w.technician_id))}</td></tr>
+<tr><td>วันที่เริ่มงาน</td><td>${dt(w.actual_start)}</td><td>วันที่ทำเสร็จ</td><td>${dt(w.actual_complete)}</td></tr>
+<tr><td>ชั่วโมงทำงาน</td><td>${e(w.manhours??'-')}</td><td>Serial No.</td><td>${e(m.serial_number||'-')}</td></tr></table>
+<h3>ผลการตรวจสอบ</h3><div class="sum" style="margin-bottom:5px"><span>PASS ${cnt('PASS')}</span><span>FAIL ${cnt('FAIL')}</span><span>N/A ${cnt('N/A')}</span><span>ทั้งหมด ${items.length}</span></div>
+<table><tr><th style="width:5%">#</th><th>หัวข้อตรวจสอบ</th><th style="width:9%">ผล</th><th style="width:13%">ค่าที่วัด</th><th style="width:30%">ความเห็น</th></tr>
+${cats.map(c=>`<tr class="g"><td colspan="5">${e(c)}</td></tr>`+items.filter(i=>i.category===c).map(i=>`<tr><td>${items.indexOf(i)+1}</td><td>${e(i.item_text)}</td><td class="${i.result==='PASS'?'P':i.result==='FAIL'?'F':''}">${e(i.result||'-')}</td><td>${e(i.actual_value||'')}</td><td>${e(i.remarks||'')}</td></tr>`).join('')).join('')||'<tr><td colspan="5">ไม่มีหัวข้อตรวจ</td></tr>'}</table>
+<h3>รายละเอียดงาน</h3><table class="kv"><tr><td>งานที่ทำ</td><td colspan="3">${e(w.work_description||'-')}</td></tr><tr><td>ความผิดปกติที่พบ</td><td colspan="3">${e(w.abnormalities_found||'-')}</td></tr><tr><td>การแก้ไข</td><td colspan="3">${e(w.corrective_actions||'-')}</td></tr><tr><td>หมายเหตุ</td><td colspan="3">${e(w.remarks||'-')}</td></tr></table>
+${photos.length?`<h3 class="phh">รูปถ่ายประกอบ</h3><div class="ph">${photos.map(([it,p])=>`${p[0]?`<div><img src="${e(p[0])}"><small>ก่อน · ${e(it.item_text)}</small></div>`:''}${p[1]?`<div><img src="${e(p[1])}"><small>หลัง · ${e(it.item_text)}</small></div>`:''}`).join('')}</div>`:''}
+<div class="sg"><div>ผู้ปฏิบัติงาน: ${e(tname(w.technician_id))}<br><small>${w.technician_confirmed_at?'ยืนยันดิจิทัล '+dt(w.technician_confirmed_at):'ยังไม่ได้ยืนยัน'}</small></div><div>ผู้ตรวจสอบ: ${e(rv||'-')}<br><small>${w.reviewed_at?'ตรวจสอบเมื่อ '+dt(w.reviewed_at):'ยังไม่ได้ตรวจสอบ'}</small></div></div>
+<div class="ft">พิมพ์จาก CPMS เมื่อ ${fd(ldate(Date.now()))} ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</div>
+</div></body></html>`;
+  win.document.open();win.document.write(html);win.document.close();
+ }catch(e){win.close();fail(e)}}
 async function woPhoto(i,k,inp){const f=inp.files[0];if(!f)return;const {w,items}=ST.cur,it=items[i];try{toast('กำลังอัปโหลด...');const p=await upload(f,'wo/'+w.id);await Q(sb.from('pm_inspection_results').update({['photo_'+k+'_url']:p}).eq('id',it.id));it['photo_'+k+'_url']=p;$('ph'+i).innerHTML=phCell(it,i,true);toast('อัปโหลดรูปแล้ว')}catch(e){fail(e)}}
 function woRead(){const g=i=>$(i)?$(i).value.trim():'';const {items}=ST.cur;
  return{rows:items.map((it,i)=>({id:it.id,result:$('r'+i).value||null,actual_value:g('v'+i)||null,remarks:g('c'+i)||null})),
