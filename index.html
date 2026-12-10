@@ -585,6 +585,7 @@ h3{margin:12px 0 5px;font-size:13px;color:#12326a;border-left:4px solid #22b8f0;
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ph div{border:1px solid #b9c3d6;padding:4px;break-inside:avoid}.ph img{width:100%;height:120px;object-fit:cover}.ph small{display:block;color:#444}
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg div{border-top:1px solid #111;padding-top:4px;text-align:center;margin-top:34px}
 .ft{margin-top:14px;color:#777;font-size:10px;text-align:center}
+thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.g{break-after:avoid}h3{break-after:avoid}.sg,.sum{break-inside:avoid}
 .nophoto .ph,.nophoto .phh{display:none}
 @media print{body{background:#fff}.tb{display:none}.pg{box-shadow:none;margin:0;padding:0;max-width:none}}
 </style></head><body>
@@ -597,8 +598,8 @@ h3{margin:12px 0 5px;font-size:13px;color:#12326a;border-left:4px solid #22b8f0;
 <tr><td>วันที่เริ่มงาน</td><td>${dt(w.actual_start)}</td><td>วันที่ทำเสร็จ</td><td>${dt(w.actual_complete)}</td></tr>
 <tr><td>ชั่วโมงทำงาน</td><td>${e(w.manhours??'-')}</td><td>Serial No.</td><td>${e(m.serial_number||'-')}</td></tr></table>
 <h3>ผลการตรวจสอบ</h3><div class="sum" style="margin-bottom:5px"><span>PASS ${cnt('PASS')}</span><span>FAIL ${cnt('FAIL')}</span><span>N/A ${cnt('N/A')}</span><span>ทั้งหมด ${items.length}</span></div>
-<table><tr><th style="width:5%">#</th><th>หัวข้อตรวจสอบ</th><th style="width:9%">ผล</th><th style="width:13%">ค่าที่วัด</th><th style="width:30%">ความเห็น</th></tr>
-${cats.map(c=>`<tr class="g"><td colspan="5">${e(c)}</td></tr>`+items.filter(i=>i.category===c).map(i=>`<tr><td>${items.indexOf(i)+1}</td><td>${e(i.item_text)}</td><td class="${i.result==='PASS'?'P':i.result==='FAIL'?'F':''}">${e(i.result||'-')}</td><td>${e(i.actual_value||'')}</td><td>${e(i.remarks||'')}</td></tr>`).join('')).join('')||'<tr><td colspan="5">ไม่มีหัวข้อตรวจ</td></tr>'}</table>
+<table class="rs"><thead><tr><th style="width:5%">#</th><th>หัวข้อตรวจสอบ</th><th style="width:9%">ผล</th><th style="width:13%">ค่าที่วัด</th><th style="width:30%">ความเห็น</th></tr></thead><tbody>
+${cats.map(c=>`<tr class="g"><td colspan="5">${e(c)}</td></tr>`+items.filter(i=>i.category===c).map(i=>`<tr><td>${items.indexOf(i)+1}</td><td>${e(i.item_text)}</td><td class="${i.result==='PASS'?'P':i.result==='FAIL'?'F':''}">${e(i.result||'-')}</td><td>${e(i.actual_value||'')}</td><td>${e(i.remarks||'')}</td></tr>`).join('')).join('')||'<tr><td colspan="5">ไม่มีหัวข้อตรวจ</td></tr>'}</tbody></table>
 <h3>รายละเอียดงาน</h3><table class="kv"><tr><td>งานที่ทำ</td><td colspan="3">${e(w.work_description||'-')}</td></tr><tr><td>ความผิดปกติที่พบ</td><td colspan="3">${e(w.abnormalities_found||'-')}</td></tr><tr><td>การแก้ไข</td><td colspan="3">${e(w.corrective_actions||'-')}</td></tr><tr><td>หมายเหตุ</td><td colspan="3">${e(w.remarks||'-')}</td></tr></table>
 ${photos.length?`<h3 class="phh">รูปถ่ายประกอบ</h3><div class="ph">${photos.map(([it,p])=>`${p[0]?`<div><img src="${e(p[0])}"><small>ก่อน · ${e(it.item_text)}</small></div>`:''}${p[1]?`<div><img src="${e(p[1])}"><small>หลัง · ${e(it.item_text)}</small></div>`:''}`).join('')}</div>`:''}
 <div class="sg"><div>ผู้ปฏิบัติงาน: ${e(tname(w.technician_id))}<br><small>${w.technician_confirmed_at?'ยืนยันดิจิทัล '+dt(w.technician_confirmed_at):'ยังไม่ได้ยืนยัน'}</small></div><div>ผู้ตรวจสอบ: ${e(rv||'-')}<br><small>${w.reviewed_at?'ตรวจสอบเมื่อ '+dt(w.reviewed_at):'ยังไม่ได้ตรวจสอบ'}</small></div></div>
