@@ -590,7 +590,7 @@ h3{margin:12px 0 5px;font-size:13px;color:#12326a;border-left:4px solid #22b8f0;
 </style></head><body>
 <div class="tb"><button onclick="print()">พิมพ์ / บันทึกเป็น PDF</button><label><input type="checkbox" id="pc" checked onchange="document.body.classList.toggle('nophoto',!this.checked)"> แสดงรูปถ่าย</label><span>เลือก "Save as PDF" ที่ปลายทางของหน้าต่างพิมพ์</span></div>
 <div class="pg">
-<div class="hd"><img src="${LOGO}"><div><h1>ใบงานบำรุงรักษาเชิงป้องกัน (PM Work Order)</h1><small>Thai Summit Group · CPMS</small></div><div class="no"><b>${e(w.wo_number)}</b><br><small>สถานะ: ${e(WS[w.status]||w.status)}</small></div></div>
+<div class="hd"><img src="${LOGO}"><div><h1>รายงานการบำรุงรักษาเชิงป้องกัน</h1><small>Preventive Maintenance Report · Thai Summit Group · CPMS</small></div><div class="no"><b>${e(w.wo_number)}</b><br><small>สถานะ: ${e(WS[w.status]||w.status)}</small></div></div>
 <table class="kv"><tr><td>เครื่องจักร</td><td>${e(m.machine_code||'')} ${e(m.name||'')}</td><td>ประเภท / คลาส</td><td>${e(m.machine_type||'-')} / ${e(w.machine_class||m.machine_class||'-')}</td></tr>
 <tr><td>ที่ตั้ง / แผนก</td><td>${e(m.location||'-')} / ${e(m.department||'-')}</td><td>รุ่น / ผู้ผลิต</td><td>${e(m.model||'-')} / ${e(m.manufacturer||'-')}</td></tr>
 <tr><td>กำหนดตามแผน</td><td>${dt(w.planned_date)}</td><td>ผู้ปฏิบัติงาน</td><td>${e(tname(w.technician_id))}</td></tr>
