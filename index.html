@@ -212,7 +212,7 @@ const MENU0=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT
 const GROUPS=[['ภาพรวม',['dash','tech']],['งานบำรุงรักษา',['plan','wo','abn','ext']],['ข้อมูลหลัก',['mach','chk','parts','hist']],['ผู้ดูแลระบบ',['users']]];
 const MENU=MENU0;
 function shell(){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=LOGO;
- $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar uc"><span class="av">${esc(((ME.full_name||ME.email)[0]||'?').toUpperCase())}</span><span class="un"><b>${esc(ME.full_name||ME.email)}</b><small>${ME.is_admin?'Admin · ':''}${RL[ME.role]}</small></span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:''}<button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
+ $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar uc"><span class="av">${esc(((ME.full_name||ME.email)[0]||'?').toUpperCase())}</span><span class="un"><b>${esc(ME.full_name||ME.email)}</b><small>${ME.is_admin?'Admin · ':''}${RL[ME.role]}</small></span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:''}<button class="s" onclick="sigOpen()">ลายเซ็น</button><button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
 }
 const ICON={"dash": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "tech": "M3 3v18h18M7 15l4-4 3 3 5-6", "plan": "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "wo": "M9 2h6v4H9zM6 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1M9 14l2 2 4-4", "abn": "M12 3l10 18H2zM12 10v5M12 18h.01", "mach": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", "chk": "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", "parts": "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", "hist": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "ext": "M3 7h18v13H3zM8 7V4h8v3", "users": "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8", "mc": "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z", "ok": "M20 6L9 17l-5-5", "clock": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", "pct": "M19 5L5 19M7 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]||ICON.dash}"/></svg>`;
@@ -522,17 +522,33 @@ async function pWo(){
 function woDraw(){const q=ST.wq.toLowerCase();let P;
  const L=ST.wos.filter(w=>(ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month)&&(ST.ws==='all'||(ST.ws==='overdue'?w.is_overdue:w.status===ST.ws))&&(!q||(w.wo_number+mname(w.machine_id)).toLowerCase().includes(q)));
  P=pageOf('wo',L,ST.year+'|'+ST.month+'|'+ST.ws+'|'+ST.wq);
- $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(w=>{const mine=isT()&&MY&&w.technician_id===MY.id;
+ $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(w=>{const mine=isE()||(isT()&&MY&&w.technician_id===MY.id);
   return`<tr><td>${esc(w.wo_number)}</td><td class="${w.is_overdue?'er':''}">${fd(w.planned_date)}</td><td>${esc(mname(w.machine_id))}</td><td class="${w.machine_class||''}"><b>${w.machine_class||'-'}</b></td><td>${esc(tname(w.technician_id))}</td><td>${woLabel(w)}</td>
   <td>${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="woStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></td></tr>`}).join('')||`<tr><td colspan=7 class="mu">ไม่มีใบงาน${isT()?' (หากไม่เห็นงานของคุณ ให้ Engineer ผูกบัญชีคุณกับรายชื่อช่างที่เมนู ผู้ใช้และช่าง)':' — สร้างได้ที่เมนู แผน PM'}</td></tr>`}</table>${P.html}`}
-async function woStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));await pWo();woOpen(id)}catch(e){fail(e)}}
+async function sigProcess(file){const u=URL.createObjectURL(file);const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('เปิดรูปไม่ได้'));i.src=u});
+ const k=Math.min(1,600/im.width,200/im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+ const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const m=Math.min(p[i],p[i+1],p[i+2]);if(m>225)p[i+3]=0;else if(m>170)p[i+3]=Math.round(255*(225-m)/55)}
+ x.putImageData(d,0,0);return await new Promise(ok=>c.toBlob(ok,'image/png'))}
+async function sigOpen(){const cur=ME.signature_path?await signedPath(ME.signature_path):'';ST.sigBlob=null;
+ modal(`<h3 style="margin-top:0">ลายเซ็นของฉัน</h3><p class="mu">อัปโหลดรูปลายเซ็นของคุณเอง (เซ็นบนกระดาษขาวแล้วถ่ายรูปหรือสแกน) ระบบตัดพื้นหลังขาวให้ ลายเซ็นจะถูกใส่ใน PDF <b>เฉพาะใบงานที่คุณเป็นคนยืนยันหรือตรวจสอบเอง</b> ถ้ามีคนอื่นบันทึกแทน ระบบจะไม่ใส่ลายเซ็นของคุณให้</p>
+ <div id="sgp" style="background:#fff;border-radius:8px;padding:10px;min-height:80px;text-align:center;display:flex;align-items:center;justify-content:center">${cur?`<img src="${esc(cur)}" style="max-height:90px;max-width:100%">`:'<span style="color:#888">ยังไม่มีลายเซ็น</span>'}</div>
+ <div class="bar" style="margin:12px 0 0;justify-content:flex-end"><button onclick="sigPick()">เลือกรูปลายเซ็น</button><button class="a" id="sgsave" disabled onclick="sigSave()">บันทึก</button><button onclick="closeM()">ปิด</button></div>`)}
+function sigPick(){pick('image/*',async f=>{try{ST.sigBlob=await sigProcess(f);$('sgp').innerHTML=`<img src="${URL.createObjectURL(ST.sigBlob)}" style="max-height:90px;max-width:100%">`;$('sgsave').disabled=false}catch(e){fail(e)}})}
+async function sigSave(){try{if(!ST.sigBlob)return;const path='signatures/'+ME.id+'/'+Date.now()+'.png';
+ const {error}=await sb.storage.from('pm-files').upload(path,ST.sigBlob,{contentType:'image/png'});if(error)throw error;
+ await Q(sb.rpc('set_my_signature',{p_path:path}));ME.signature_path=path;closeM();toast('บันทึกลายเซ็นแล้ว')}catch(e){fail(e)}}
+const proxyWho=()=>ME.full_name||ME.email;
+async function proxyNote(id,text){try{await Q(sb.from('approval_history').insert({entity_type:'pm_work_order',entity_id:id,action:'ดำเนินการแทนช่าง',note:text+' โดย '+proxyWho()}))}catch(e){}}
+const proxyRemark=(r,orig)=>{const t=orig?'บันทึกข้อมูลจากเอกสารต้นฉบับที่ช่างลงนามแล้ว (บันทึกโดย '+proxyWho()+')':'บันทึกแทนช่างโดย '+proxyWho();return r&&String(r).includes(t)?r:(r?r+' | ':'')+t};
+async function woStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));if(isE())await proxyNote(id,'เริ่มงานแทนช่าง');await pWo();woOpen(id)}catch(e){fail(e)}}
 async function woOpen(id,fix){
  try{
   const w=await Q(sb.from('pm_work_orders').select('*').eq('id',id).single());
   const items=sortRes(await Q(sb.from('pm_inspection_results').select('*').eq('work_order_id',id)));
   const abn=await Q(sb.from('abnormality_log').select('abnormality_no,description,severity,status').eq('work_order_id',id));
   const hist=isT()?[]:await Q(sb.from('approval_history').select('*').eq('entity_type','pm_work_order').eq('entity_id',id).order('acted_at'));
-  fix=fix===true&&!isT()&&w.status!=='cancelled';const ed=fix||(isT()&&MY&&w.technician_id===MY.id&&w.status==='in_progress'),rv=!isT()&&!fix&&w.status==='pending_review';
+  fix=fix===true&&!isT()&&w.status!=='cancelled';const ed=fix||((isT()&&MY&&w.technician_id===MY.id||isE())&&w.status==='in_progress'),rv=!isT()&&!fix&&w.status==='pending_review';
   ST.cur={w,items};
   const fl=(k,l,i,t)=>ed?`<div class="${t==='n'?'':'w'}"><label>${l}</label>${t==='n'?`<input id="${i}" type="number" min="0" step="0.5" value="${esc(w[k])}">`:`<textarea id="${i}" rows="2">${esc(w[k])}</textarea>`}</div>`:`<div class="${t==='n'?'':'w'}"><label>${l}</label>${esc(w[k])||'-'}</div>`;
   modal(`<h3 style="margin-top:0">${esc(w.wo_number)} · ${esc(mname(w.machine_id))}</h3>
@@ -541,7 +557,7 @@ async function woOpen(id,fix){
   <div class="tw"><table class="wrap"><tr><th>หัวข้อ</th><th>ผล</th><th>ค่าที่วัด</th><th>ความเห็น (จำเป็นถ้า FAIL)</th><th>รูปก่อน/หลัง</th></tr>${items.map((it,i)=>`<tr><td><span class="mu">${esc(CATN[it.category]||it.category)}${it.sub_category?' · '+esc(it.sub_category):''}${it.work_state?' · '+(WSTATE[it.work_state]||''):''}</span><br>${esc(it.item_text)}${detHtml(it)}</td>${ed?`<td><select id="r${i}"><option value="">-</option>${['PASS','FAIL','N/A'].map(x=>`<option ${it.result===x?'selected':''}>${x}</option>`).join('')}</select></td><td><input id="v${i}" size="6" value="${esc(it.actual_value)}"></td><td><input id="c${i}" value="${esc(it.remarks)}"></td>`:`<td class="${it.result==='FAIL'?'er':it.result==='PASS'?'ok':''}"><b>${it.result||'-'}</b></td><td>${esc(it.actual_value)}</td><td>${esc(it.remarks)}</td>`}<td id="ph${i}">${phCell(it,i,ed)}</td></tr>`).join('')||'<tr><td colspan=5 class="mu">ไม่มีหัวข้อตรวจ — เครื่องนี้ยังไม่มีเช็คลิสต์ (เลือกชุดเช็คลิสต์ที่หน้าเครื่องจักร หรือทำให้ประเภทเครื่องตรงกับชื่อชุดเช็คลิสต์)</td></tr>'}</table></div>
   <div class="fg" style="margin-top:8px">${ed?`<div><label>วันที่เริ่มงาน (แก้ย้อนหลังได้)</label><input type="date" id="sd" value="${ldate(w.actual_start)||new Date().toLocaleDateString('en-CA')}" max="${new Date().toLocaleDateString('en-CA')}"></div>${fix&&w.status==='in_progress'?'':`<div><label>วันที่ทำเสร็จ (แก้ย้อนหลังได้)</label><input type="date" id="cd" value="${ldate(w.actual_complete)||new Date().toLocaleDateString('en-CA')}" max="${new Date().toLocaleDateString('en-CA')}"></div>`}`:''}${fl('work_description','รายละเอียดงานที่ทำ *','wk')}${fl('abnormalities_found','ความผิดปกติที่พบ','ab')}${fl('corrective_actions','การแก้ไข','co')}${fl('manhours','ชั่วโมงทำงาน (Man-hours) *','hr','n')}${fl('remarks','หมายเหตุ','rm')}</div>
   ${abn.length?`<div class="wn" style="margin-top:8px">ความผิดปกติที่ระบบสร้างให้: ${abn.map(a=>esc(a.abnormality_no)).join(', ')}</div>`:''}
-  ${ed&&!fix?'<label style="display:block;margin-top:10px"><input type="checkbox" id="cf"> ข้าพเจ้ายืนยันว่าตรวจสอบตามจริง (ลายเซ็นดิจิทัลของช่าง)</label>':''}
+  ${ed&&!fix?`<label style="display:block;margin-top:10px"><input type="checkbox" id="cf"> ${isE()?'ข้าพเจ้ายืนยันว่าข้อมูลถูกต้อง (บันทึกแทน '+esc(tname(w.technician_id))+' โดย '+esc(ME.full_name||ME.email)+')':'ข้าพเจ้ายืนยันว่าตรวจสอบตามจริง (ลายเซ็นดิจิทัลของช่าง)'}</label>${isE()?'<label style="display:block;margin-top:6px"><input type="checkbox" id="cp"> ข้อมูลนี้บันทึกจากเอกสารต้นฉบับที่ช่างลงนามแล้ว</label>':''}`:''}
   ${fix?'<div class="wn" style="margin-top:10px">โหมดแก้ไขข้อมูล: การแก้ไขทุกครั้งต้องระบุเหตุผล และถูกบันทึกในประวัติ/audit log</div><div class="fg"><div class="w"><label>เหตุผลในการแก้ไข *</label><textarea id="fxr" rows="2"></textarea></div></div>':''}
   ${rv?'<div class="fg" style="margin-top:10px"><div class="w"><label>ความเห็นผู้ตรวจ (จำเป็นเมื่อส่งกลับ)</label><textarea id="rvn" rows="2"></textarea></div></div>':''}
   ${hist.length?`<details style="margin-top:10px"><summary>ประวัติสถานะ (${hist.length})</summary>${hist.map(h=>`<div class="mu">${new Date(h.acted_at).toLocaleString('th-TH')} · ${h.from_status||h.to_status?esc(h.from_status||'')+' → '+esc(h.to_status||''):esc(h.action)}${h.note&&h.action==='dates_edited'?' · '+esc(h.note):''}</div>`).join('')}</details>`:''}
@@ -575,7 +591,10 @@ async function woPdf(id){
   const w=await Q(sb.from('pm_work_orders').select('*').eq('id',id).single());
   const items=sortRes(await Q(sb.from('pm_inspection_results').select('*').eq('work_order_id',id)));
   const m=C.machines.find(x=>x.id===w.machine_id)||{};
+  let si=null;try{si=await Q(sb.rpc('wo_sign_info',{p_wo:id}))}catch(e){}
+  const sigT=si&&si.tech_sig?await signedPath(si.tech_sig):'',sigR=si&&si.rev_sig?await signedPath(si.rev_sig):'';
   let rv='';if(w.reviewed_by){try{const p=await Q(sb.from('profiles').select('full_name,email').eq('id',w.reviewed_by).maybeSingle());rv=p?(p.full_name||p.email):''}catch(e){}}
+  if(!rv&&si&&si.rev_name)rv=si.rev_name;
   const ph=await Promise.all(items.map(async it=>[await signedPath(it.photo_before_url),await signedPath(it.photo_after_url)]));
   const cnt=k=>items.filter(i=>i.result===k).length,cats=[...new Set(items.map(i=>i.category))];
   const dt=t=>t?fd(ldate(t)):'-',e=esc;
@@ -594,7 +613,7 @@ h3{margin:12px 0 5px;font-size:13px;color:#12326a;border-left:4px solid #22b8f0;
 .P{color:#0a7a3d;font-weight:700}.F{color:#c1121f;font-weight:700}.g td{background:#dfe7f5;font-weight:700}
 .sum span{display:inline-block;margin-right:14px;padding:2px 10px;border-radius:99px;border:1px solid #b9c3d6}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ph div{border:1px solid #b9c3d6;padding:4px;break-inside:avoid}.ph img{width:100%;height:120px;object-fit:cover}.ph small{display:block;color:#444}
-.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg div{border-top:1px solid #111;padding-top:4px;text-align:center;margin-top:34px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.sg div{border-top:1px solid #111;padding-top:4px;text-align:center;margin-top:50px;position:relative}.sgi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 3px);max-height:46px;max-width:80%}
 .ft{margin-top:14px;color:#777;font-size:10px;text-align:center}
 thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.g{break-after:avoid}h3{break-after:avoid}.sg,.sum{break-inside:avoid}
 td small.dd{color:#555;font-size:10px}
@@ -614,7 +633,7 @@ td small.dd{color:#555;font-size:10px}
 ${cats.map(c=>`<tr class="g"><td colspan="5">${e(CATN[c]||c)}</td></tr>`+items.filter(i=>i.category===c).map(i=>`<tr><td>${items.indexOf(i)+1}</td><td>${e(i.item_text)}${i.sub_category?` <span style="color:#555">(${e(i.sub_category)})</span>`:''}${detHtml(i,'dd')}</td><td class="${i.result==='PASS'?'P':i.result==='FAIL'?'F':''}">${e(i.result||'-')}</td><td>${e(i.actual_value||'')}</td><td>${e(i.remarks||'')}</td></tr>`).join('')).join('')||'<tr><td colspan="5">ไม่มีหัวข้อตรวจ</td></tr>'}</tbody></table>
 <h3>รายละเอียดงาน</h3><table class="kv"><tr><td>งานที่ทำ</td><td colspan="3">${e(w.work_description||'-')}</td></tr><tr><td>ความผิดปกติที่พบ</td><td colspan="3">${e(w.abnormalities_found||'-')}</td></tr><tr><td>การแก้ไข</td><td colspan="3">${e(w.corrective_actions||'-')}</td></tr><tr><td>หมายเหตุ</td><td colspan="3">${e(w.remarks||'-')}</td></tr></table>
 ${photos.length?`<h3 class="phh">รูปถ่ายประกอบ</h3><div class="ph">${photos.map(([it,p])=>`${p[0]?`<div><img src="${e(p[0])}"><small>ก่อน · ${e(it.item_text)}</small></div>`:''}${p[1]?`<div><img src="${e(p[1])}"><small>หลัง · ${e(it.item_text)}</small></div>`:''}`).join('')}</div>`:''}
-<div class="sg"><div>ผู้ปฏิบัติงาน: ${e(tname(w.technician_id))}<br><small>${w.technician_confirmed_at?'ยืนยันดิจิทัล '+dt(w.technician_confirmed_at):'ยังไม่ได้ยืนยัน'}</small></div><div>ผู้ตรวจสอบ: ${e(rv||'-')}<br><small>${w.reviewed_at?'ตรวจสอบเมื่อ '+dt(w.reviewed_at):'ยังไม่ได้ตรวจสอบ'}</small></div></div>
+<div class="sg"><div>${sigT?`<img class="sgi" src="${e(sigT)}">`:''}ผู้ปฏิบัติงาน: ${e(tname(w.technician_id))}<br><small>${si&&w.technician_confirmed_at&&!si.by_tech?'บันทึกข้อมูลโดย '+e(si.confirmed_by_name||'-')+' เมื่อ '+dt(w.technician_confirmed_at):w.technician_confirmed_at?'ยืนยันดิจิทัล '+dt(w.technician_confirmed_at):'ยังไม่ได้ยืนยัน'}</small></div><div>${sigR?`<img class="sgi" src="${e(sigR)}">`:''}ผู้ตรวจสอบ: ${e(rv||'-')}<br><small>${w.reviewed_at?'ตรวจสอบเมื่อ '+dt(w.reviewed_at):'ยังไม่ได้ตรวจสอบ'}</small></div></div>
 <div class="ft">พิมพ์จาก CPMS เมื่อ ${fd(ldate(Date.now()))} ${new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</div>
 </div></body></html>`;
   win.document.open();win.document.write(html);win.document.close();
@@ -632,7 +651,7 @@ async function woSubmit(id){try{const d=woRead();
  if(d.wo.actual_start&&d.wo.actual_complete&&d.wo.actual_complete<d.wo.actual_start)return toast('วันที่ทำเสร็จต้องไม่ก่อนวันที่เริ่มงาน',true);
  if(!$('cf').checked)return toast('ติ๊กยืนยันการตรวจสอบก่อนส่ง',true);
  await woSaveRows(d.rows);
- await Q(sb.from('pm_work_orders').update({...d.wo,technician_confirmed_at:new Date().toISOString(),status:'pending_review'}).eq('id',id));
+ await Q(sb.from('pm_work_orders').update({...d.wo,...(isE()?{remarks:proxyRemark(d.wo.remarks,$('cp')&&$('cp').checked)}:{}),technician_confirmed_at:new Date().toISOString(),status:'pending_review'}).eq('id',id));if(isE())await proxyNote(id,'ส่งผลตรวจแทนช่าง');
  closeM();toast('ส่งผลตรวจแล้ว รอตรวจสอบ');PAGES[V]()}catch(e){fail(e)}}
 async function woReview(id,ok){try{const n=$('rvn').value.trim();if(!ok&&!n)return toast('ใส่เหตุผลที่ส่งกลับ',true);
  await Q(sb.from('pm_work_orders').update({status:ok?'completed':'in_progress',review_note:n||null}).eq('id',id));closeM();toast(ok?'ปิดงานแล้ว':'ส่งกลับให้ช่างแล้ว');PAGES[V]()}catch(e){fail(e)}}
@@ -709,11 +728,18 @@ async function pChk(){
  const I=ST.ct?await Q(sb.from('checklist_items').select('*').eq('template_id',ST.ct).order('category').order('sort_order').order('item_text')):[];ST.items=I;ST.tpls=T;
  const cnt={};(await all('checklist_items','template_id,is_active')).forEach(x=>{if(x.is_active)cnt[x.template_id]=(cnt[x.template_id]||0)+1});
  const cats=[...CATS.filter(c=>I.some(i=>i.category===c)),...[...new Set(I.map(i=>i.category))].filter(c=>!CATS.includes(c))];
- $('body').innerHTML=`<div class="card"><div class="bar"><span>ชุดเช็คลิสต์</span><select onchange="ST.ct=this.value;pChk()">${T.map(t=>`<option value="${t.id}" ${t.id===ST.ct?'selected':''}>${esc(t.machine_type)} (${cnt[t.id]||0} หัวข้อ)</option>`).join('')}</select>${isE()?`<button onclick="tplAdd()">+ ชุดใหม่</button>${ST.ct?'<button onclick="tplCopy()">คัดลอกชุดนี้</button>':''}${ST.ct?'<button class="a" onclick="itemEdit()">+ เพิ่มหัวข้อตรวจ</button><button onclick="tplDel()">ลบประเภทนี้</button>':''}`:''}</div>
+ $('body').innerHTML=`<div class="card"><div class="bar"><span>ชุดเช็คลิสต์</span><select onchange="ST.ct=this.value;pChk()">${T.map(t=>`<option value="${t.id}" ${t.id===ST.ct?'selected':''}>${esc(t.machine_type)} (${cnt[t.id]||0} หัวข้อ)</option>`).join('')}</select>${isE()?`<button onclick="tplAdd()">+ ชุดใหม่</button>${ST.ct?'<button onclick="tplRename()">เปลี่ยนชื่อ</button><button onclick="tplCopy()">คัดลอกชุดนี้</button>':''}${ST.ct?'<button class="a" onclick="itemEdit()">+ เพิ่มหัวข้อตรวจ</button><button onclick="tplDel()">ลบประเภทนี้</button>':''}`:''}</div>
  <div class="mu" style="margin-bottom:8px">เครื่องจักรจะใช้ชุดที่ตรงกับ "ประเภทเครื่อง" ของมัน หรือชุดที่เลือกเฉพาะเครื่องที่หน้าเครื่องจักร (ทำทีละเครื่อง หรือติ๊กเลือกหลายเครื่อง) ใบงานที่สร้างแล้วเก็บสำเนาหัวข้อไว้ การแก้ไขภายหลังไม่กระทบใบงานเดิม</div>
  ${cats.map(c=>`<b>${esc(CATN[c]||c)}</b><div class="tw"><table>${I.filter(i=>i.category===c).map(i=>`<tr class="${i.is_active?'':'mu'}"><td>${i.sub_category?`<span class="mu">${esc(i.sub_category)}${i.work_state?' · '+(WSTATE[i.work_state]||''):''}</span><br>`:''}${esc(i.item_text)}${i.is_active?'':' (ปิดใช้งาน)'}${detHtml(i)}</td><td class="mu">${i.result_type==='value'?'ค่าที่วัด':'PASS/FAIL/N/A'}</td><td style="text-align:right">${isE()?`<button class="s" onclick="itemEdit('${i.id}')">แก้ไข</button> <button class="s" onclick="itemTog('${i.id}')">${i.is_active?'ปิดใช้งาน':'เปิดใช้งาน'}</button> <button class="s" onclick="itemDel('${i.id}')">ลบ</button>`:''}</td></tr>`).join('')}</table></div>`).join('<br>')||'<div class="mu">ยังไม่มีหัวข้อ</div>'}</div>`;
 }
 function tplAdd(){form('เพิ่มประเภทเครื่อง',[['machine_type','ชื่อประเภทเครื่อง *'],['name','ชื่อชุดเช็คลิสต์']],{},async o=>{if(!o.machine_type)return toast('ระบุประเภท',true);const r=await Q(sb.from('checklist_templates').insert({machine_type:o.machine_type,name:o.name||o.machine_type}).select().single());ST.ct=r.id;closeM();toast('สร้างประเภท "'+r.machine_type+'" แล้ว (ยังไม่มีหัวข้อ กด + เพิ่มหัวข้อตรวจ)');pChk()})}
+function tplRename(){const t=ST.tpls.find(x=>x.id===ST.ct);if(!t)return;
+ form('เปลี่ยนชื่อชุดเช็คลิสต์',[['machine_type','ชื่อชุด *',null,null,1]],{machine_type:t.machine_type},async o=>{
+  if(!o.machine_type)return toast('ระบุชื่อ',true);if(o.machine_type===t.machine_type){closeM();return}
+  const used=C.machines.filter(m=>!m.checklist_template_id&&m.machine_type===t.machine_type).length;
+  if(used&&!confirm('มี '+used+' เครื่องที่ใช้ชุดนี้ตามชื่อ "ประเภทเครื่อง" ถ้าเปลี่ยนชื่อ เครื่องเหล่านั้นจะไม่ตรงกับชุดนี้อีก (ต้องเลือกชุดให้เครื่องเอง)\nเปลี่ยนชื่อต่อหรือไม่?'))return;
+  await Q(sb.from('checklist_templates').update({machine_type:o.machine_type,name:o.machine_type}).eq('id',t.id));
+  closeM();await loadRef();toast('เปลี่ยนชื่อแล้ว');pChk()})}
 function tplCopy(){const t=ST.tpls.find(x=>x.id===ST.ct);if(!t)return;
  form('คัดลอกชุดเช็คลิสต์ "'+t.machine_type+'"',[['machine_type','ชื่อชุดใหม่ *',null,null,1]],{machine_type:t.machine_type+' (ปรับ)'},async o=>{
   if(!o.machine_type)return toast('ระบุชื่อ',true);
@@ -751,7 +777,7 @@ function tDraw(){
  const ret=w=>w.status==='in_progress'&&w.review_note;
  const doneMo=L.filter(w=>w.status==='completed'&&w.planned_date.slice(0,7)===mo).length;
  const yrAll=L.filter(w=>w.planned_date.slice(0,4)===td.slice(0,4)&&w.status!=='cancelled'),yrDone=yrAll.filter(w=>w.status==='completed').length;
- const card=(w,cls)=>{const mine=isT()&&MY&&w.technician_id===MY.id;
+ const card=(w,cls)=>{const mine=isE()||(isT()&&MY&&w.technician_id===MY.id);
   return`<div class="kc ${cls||''}"><b>${esc(mname(w.machine_id))}</b><div class="mu">${esc(w.wo_number)} · กำหนด ${fd(w.planned_date)}${w.machine_class?' · คลาส '+w.machine_class:''}</div>
   <div class="mu">${isT()?'':esc(tname(w.technician_id))+' · '}${WS[w.status]}${ret(w)?' · <span class="wn">ส่งกลับให้แก้ไข</span>':''}</div>
   <div style="margin-top:6px">${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="tStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></div></div>`};
@@ -769,7 +795,7 @@ function tDraw(){
   <div class="kpi" style="--ac:#22c55e"><div class="mu">เสร็จเดือนนี้</div><b style="font-size:26px">${doneMo}</b></div>
   <div class="kpi" style="--ac:#06b6d4"><div class="mu">เสร็จทั้งปี</div><b style="font-size:26px">${yrAll.length?Math.round(yrDone*100/yrAll.length):0}%</b><div class="mu">${yrDone}/${yrAll.length} ใบ</div></div></div>${sum}
  <div class="kb">${col('เลยกำหนด',cat.over,'er')}${col('ถึงกำหนดใน 7 วัน',cat.soon,'wn')}${col('กำลังดำเนินการ',cat.doing,'')}${col('รอตรวจสอบ',cat.rev,'')}${col('เสร็จแล้ว (30 วัน)',cat.done,'ok')}${col('งานล่วงหน้า',cat.later,'')}</div>`}
-async function tStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));await pTech();woOpen(id)}catch(e){fail(e)}}
+async function tStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));if(isE())await proxyNote(id,'เริ่มงานแทนช่าง');await pTech();woOpen(id)}catch(e){fail(e)}}
 /* ---------- users & technicians (Engineer) ---------- */
 async function pUsers(){
  const [P,T]=await Promise.all([Q(sb.from('profiles').select('*').order('email')),Q(sb.from('technicians').select('*').order('name'))]);ST.profiles=P;
