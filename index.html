@@ -27,7 +27,7 @@ h2{margin:0;font-size:22px;color:#fff}h2 small{display:block;font-size:12px;colo
 .kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .kp{display:flex;gap:12px;align-items:center;background:linear-gradient(160deg,#0d2147,#09173a);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .kp .ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff}.kp .ic svg{width:24px;height:24px}
-.kp small{display:block;color:#c6d6ef;font-size:12px;letter-spacing:.3px}.kp b{display:block;font-size:30px;line-height:1.15;color:#fff}.kp span{color:var(--mu);font-size:11px}
+.kp.lk{cursor:pointer;transition:transform .12s,border-color .12s}.kp.lk:hover{transform:translateY(-2px);border-color:#4f9bff}.kp small{display:block;color:#c6d6ef;font-size:12px;letter-spacing:.3px}.kp b{display:block;font-size:30px;line-height:1.15;color:#fff}.kp span{color:var(--mu);font-size:11px}
 .kp.hot{border:2px solid var(--er);box-shadow:0 0 18px #ff5a5f33}
 .g3{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:14px}.g3b{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
 @media(max-width:1100px){.g3,.g3b{grid-template-columns:1fr}}
@@ -257,14 +257,14 @@ async function pDash(){
  const aging=d=>Math.floor((new Date(TODAY)-new Date(d))/864e5);
  const pa=plans.filter(p=>p.status==='approved').length,abC=abnAll.filter(a=>a.status==='closed').length;
  const pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
- const kp=(cls,icon,color,label,val,sub)=>`<div class="kp ${cls}"><div class="ic" style="background:${color}">${ic(icon)}</div><div><small>${label}</small><b>${val}</b><span>${sub}</span></div></div>`;
+ const kp=(cls,icon,color,label,val,sub,lk)=>`<div class="kp ${cls}${lk?' lk':''}"${lk?` onclick="${lk}" title="คลิกเพื่อดูรายการ"`:''}><div class="ic" style="background:${color}">${ic(icon)}</div><div><small>${label}</small><b>${val}</b><span>${sub}</span></div></div>`;
  $('body').innerHTML=`<div class="bar"><span class="mu">ช่วงเวลา</span>${yearSel('dash')}<span class="mu">ปีแผน PM</span></div>
- <div class="kps">${kp('','mach','#2f80ff','เครื่องจักรที่ใช้งาน',C.machines.filter(m=>m.status==='Active').length,'ลงทะเบียนในระบบ')}
- ${kp('','wo','#3b82f6','ใบงาน PM ทั้งหมด',tot,'ปี '+y)}
- ${kp('','ok','#22c55e','เสร็จสิ้น',done,'ปิดงานแล้ว')}
- ${kp('','clock','#f59e0b','ค้าง / รอตรวจ',wait+inprog+rev,`${rev} รอตรวจสอบ`)}
- ${kp('hot','abn','#ef4444','เลยกำหนด',od.length,'ใบงานที่เกินกำหนด')}
- ${kp('','pct','#06b6d4','PM Completion Rate',rate+'%',`${done} / ${tot} ใบ`)}</div>
+ <div class="kps">${kp('','mach','#2f80ff','เครื่องจักรที่ใช้งาน',C.machines.filter(m=>m.status==='Active').length,'ลงทะเบียนในระบบ',isT()?'':"go('mach')")}
+ ${kp('','wo','#3b82f6','ใบงาน PM ทั้งหมด',tot,'ปี '+y,"goWo('all')")}
+ ${kp('','ok','#22c55e','เสร็จสิ้น',done,'ปิดงานแล้ว',"goWo('completed')")}
+ ${kp('','clock','#f59e0b','ค้าง / รอตรวจ',wait+inprog+rev,`${rev} รอตรวจสอบ`,"goWo('open')")}
+ ${kp('hot','abn','#ef4444','เลยกำหนด',od.length,'ใบงานที่เกินกำหนด',"goWo('overdue')")}
+ ${kp('','pct','#06b6d4','PM Completion Rate',rate+'%',`${done} / ${tot} ใบ`,"goWo('completed')")}</div>
  ${!isT()&&plans.some(p=>p.status==='pending_approval')?`<div class="card wn">มีแผน PM รออนุมัติ ${plans.filter(p=>p.status==='pending_approval').length} รายการ (เมนู แผน PM)</div>`:''}
  <div class="g3"><div class="card"><b>แนวโน้ม PM รายเดือน</b>${lineSvg([{color:'#2fd27a',vals:cr},{color:'#ff5a5f',vals:orr}])}<div class="lg"><i style="background:#2fd27a"></i>เสร็จสิ้น (%) &nbsp; <i style="background:#ff5a5f"></i>เลยกำหนด (%)</div></div>
  <div class="card"><b>ใบงานตามสถานะ</b>${donut([['เสร็จสิ้น',done,'#2f80ff'],['กำลังดำเนินการ',inprog,'#2fd27a'],['รอเริ่ม',wait,'#f5a524'],['รอตรวจสอบ',rev,'#a855f7'],['ยกเลิก',canc,'#8fa6c8']],'ใบงาน')}</div>
@@ -525,32 +525,44 @@ function planResch(id){const p=ST.plans.find(x=>x.id===id);form((isA()?'เล�
  if(!o.d||!o.r)return toast('ต้องระบุวันที่และเหตุผล',true);await Q(sb.rpc('request_reschedule',{p_plan:id,p_date:o.d,p_reason:o.r}));closeM();toast(isA()?'เลื่อนนัดแล้ว':'ส่งคำขอแล้ว รอ Section Head อนุมัติ');pPlan()})}
 async function planDecide(id,ok){try{await Q(sb.rpc('decide_reschedule',{p_plan:id,p_approve:ok}));toast(ok?'อนุมัติการเลื่อนแล้ว':'ปฏิเสธแล้ว');pPlan()}catch(e){fail(e)}}
 
+function goWo(ws){ST.ws=ws;ST.month='all';ST.wq='';go('wo')}
 /* ---------- work orders ---------- */
 async function pWo(){
  ST.wos=await all('v_work_orders','*',q=>q.gte('planned_date',ST.year+'-01-01').lte('planned_date',ST.year+'-12-31').order('planned_date').order('id'));
- $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('wo')}${monthSel('woDraw()')}<select onchange="ST.ws=this.value;woDraw()"><option value="all">ทุกสถานะ</option>${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${ST.ws===k?'selected':''}>${v}</option>`).join('')}<option value="overdue" ${ST.ws==='overdue'?'selected':''}>เลยกำหนด</option></select>
+ $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('wo')}${monthSel('woDraw()')}<select onchange="ST.ws=this.value;woDraw()"><option value="all">ทุกสถานะ</option>${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${ST.ws===k?'selected':''}>${v}</option>`).join('')}<option value="open" ${ST.ws==='open'?'selected':''}>ค้าง / ยังไม่เสร็จ</option><option value="overdue" ${ST.ws==='overdue'?'selected':''}>เลยกำหนด</option></select>
  <input placeholder="ค้นหาเลขที่ใบงาน / เครื่อง" value="${esc(ST.wq)}" oninput="ST.wq=this.value;woDraw()"></div><div class="tw" id="wv"></div></div>`;woDraw();
 }
 function woDraw(){const q=ST.wq.toLowerCase();let P;
- const L=ST.wos.filter(w=>(ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month)&&(ST.ws==='all'||(ST.ws==='overdue'?w.is_overdue:w.status===ST.ws))&&(!q||(w.wo_number+mname(w.machine_id)).toLowerCase().includes(q)));
+ const L=ST.wos.filter(w=>(ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month)&&(ST.ws==='all'||(ST.ws==='overdue'?w.is_overdue:ST.ws==='open'?['planned','assigned','in_progress','pending_review'].includes(w.status):w.status===ST.ws))&&(!q||(w.wo_number+mname(w.machine_id)).toLowerCase().includes(q)));
  P=pageOf('wo',L,ST.year+'|'+ST.month+'|'+ST.ws+'|'+ST.wq);
  $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(w=>{const mine=isE()||(isT()&&MY&&w.technician_id===MY.id);
   return`<tr><td>${esc(w.wo_number)}</td><td class="${w.is_overdue?'er':''}">${fd(w.planned_date)}</td><td>${esc(mname(w.machine_id))}</td><td class="${w.machine_class||''}"><b>${w.machine_class||'-'}</b></td><td>${esc(tname(w.technician_id))}</td><td>${woLabel(w)}</td>
   <td>${mine&&['planned','assigned'].includes(w.status)?`<button class="s a" onclick="woStart('${w.id}')">เริ่มงาน</button> `:''}<button class="s" onclick="woOpen('${w.id}')">${mine&&w.status==='in_progress'?'ตรวจ/บันทึก':!isT()&&w.status==='pending_review'?'ตรวจสอบ':'ดู'}</button></td></tr>`}).join('')||`<tr><td colspan=7 class="mu">ไม่มีใบงาน${isT()?' (หากไม่เห็นงานของคุณ ให้ Engineer ผูกบัญชีคุณกับรายชื่อช่างที่เมนู ผู้ใช้และช่าง)':' — สร้างได้ที่เมนู แผน PM'}</td></tr>`}</table>${P.html}`}
 async function sigProcess(file){const u=URL.createObjectURL(file);const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('เปิดรูปไม่ได้'));i.src=u});
- const k0=Math.min(1,1400/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k0)),H=Math.max(1,Math.round(im.height*k0));
- const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);URL.revokeObjectURL(u);
- const d=x.getImageData(0,0,W,H),p=d.data,L=new Uint8Array(W*H),h=new Uint32Array(256);
- for(let i=0,n=0;i<p.length;i+=4,n++){const l=Math.round(.299*p[i]+.587*p[i+1]+.114*p[i+2]);L[n]=l;h[l]++}
- let acc=0,bg=255;for(let v=0;v<256;v++){acc+=h[v];if(acc>=W*H*.85){bg=v;break}}
- const hi=bg-22,lo=Math.max(10,bg-85);let x0=W,y0=H,x1=-1,y1=-1;
- for(let n=0,i=0;n<W*H;n++,i+=4){const l=L[n];let a=l>=hi?0:l<=lo?255:Math.round(255*(hi-l)/(hi-lo));
-  if(a>0){const f=Math.min(1,(l+30)/Math.max(l,1)*.6);p[i]=Math.min(p[i],55);p[i+1]=Math.min(p[i+1],55);p[i+2]=Math.min(p[i+2],90)}
-  p[i+3]=a;if(a>90){const px=n%W,py=(n/W)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}
+ const k0=Math.min(1400/Math.max(im.width,im.height),3),W=Math.max(1,Math.round(im.width*k0)),H=Math.max(1,Math.round(im.height*k0));
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,W,H);URL.revokeObjectURL(u);
+ const d=x.getImageData(0,0,W,H),p=d.data,L=new Float32Array(W*H);
+ for(let i=0,n=0;i<p.length;i+=4,n++)L[n]=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+ /* local paper brightness: 85th percentile per block, smoothed, interpolated (removes shadows and grey photos) */
+ const B=Math.max(12,Math.round(Math.max(W,H)/24)),gw=Math.ceil(W/B),gh=Math.ceil(H/B),g=new Float32Array(gw*gh);
+ for(let by=0;by<gh;by++)for(let bx=0;bx<gw;bx++){const v=[];for(let yy=by*B;yy<Math.min(H,(by+1)*B);yy+=2)for(let xx=bx*B;xx<Math.min(W,(bx+1)*B);xx+=2)v.push(L[yy*W+xx]);v.sort((a,b)=>a-b);g[by*gw+bx]=v[Math.floor(v.length*.85)]||255}
+ const g2=new Float32Array(gw*gh);for(let by=0;by<gh;by++)for(let bx=0;bx<gw;bx++){let s=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=by+dy,xx=bx+dx;if(yy>=0&&yy<gh&&xx>=0&&xx<gw){s+=g[yy*gw+xx];n++}}g2[by*gw+bx]=s/n}
+ const D=new Float32Array(W*H),h=new Uint32Array(1001);
+ for(let yy=0;yy<H;yy++){const fy=Math.min(gh-1,Math.max(0,yy/B-.5)),y0=Math.floor(fy),y1=Math.min(gh-1,y0+1),ty=fy-y0;
+  for(let xx=0;xx<W;xx++){const fx=Math.min(gw-1,Math.max(0,xx/B-.5)),x0=Math.floor(fx),x1=Math.min(gw-1,x0+1),tx=fx-x0;
+   const bg=Math.max(40,(g2[y0*gw+x0]*(1-tx)+g2[y0*gw+x1]*tx)*(1-ty)+(g2[y1*gw+x0]*(1-tx)+g2[y1*gw+x1]*tx)*ty);
+   const v=Math.min(1,Math.max(0,(bg-L[yy*W+xx])/bg));D[yy*W+xx]=v;h[Math.round(v*1000)]++}}
+ const pc=q=>{let a=0;for(let i=0;i<=1000;i++){a+=h[i];if(a>=W*H*q)return i/1000}return 1};
+ const noise=pc(.9),inkmax=pc(.997);
+ if(inkmax<.08)throw new Error('ไม่พบลายเซ็นในรูป ลองถ่ายให้สว่างและเห็นหมึกชัดขึ้น');
+ const lo=Math.max(noise*1.8,.04),hi=Math.max(inkmax*.75,lo+.05);let x0=W,y0=H,x1=-1,y1=-1;
+ for(let n=0,i=0;n<W*H;n++,i+=4){let a=(D[n]-lo)/(hi-lo);a=a<=0?0:a>=1?1:Math.pow(a,.8);
+  p[i]=20;p[i+1]=25;p[i+2]=95;p[i+3]=Math.round(a*255);
+  if(a>.35){const px=n%W,py=(n/W)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}
  if(x1<0)throw new Error('ไม่พบลายเซ็นในรูป ลองถ่ายให้สว่างและเห็นหมึกชัดขึ้น');
- x.putImageData(d,0,0);const pad=6;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
+ x.putImageData(d,0,0);const pad=10;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
  const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,700/cw,260/ch),o=document.createElement('canvas');o.width=Math.max(1,Math.round(cw*k));o.height=Math.max(1,Math.round(ch*k));
- o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);return await new Promise(ok=>o.toBlob(ok,'image/png'))}
+ const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);return await new Promise(ok=>o.toBlob(ok,'image/png'))}
 async function sigOpen(){const cur=ME.signature_path?await signedPath(ME.signature_path):'';ST.sigBlob=null;
  modal(`<h3 style="margin-top:0">ลายเซ็นของฉัน</h3><p class="mu">อัปโหลดรูปลายเซ็นของคุณเอง (เซ็นบนกระดาษขาวแล้วถ่ายรูปหรือสแกน) ระบบตัดพื้นหลังขาวให้ ลายเซ็นจะถูกใส่ใน PDF <b>เฉพาะใบงานที่คุณเป็นคนยืนยันหรือตรวจสอบเอง</b> ถ้ามีคนอื่นบันทึกแทน ระบบจะไม่ใส่ลายเซ็นของคุณให้</p>
  <div id="sgp" style="background:#fff;border-radius:8px;padding:10px;min-height:80px;text-align:center;display:flex;align-items:center;justify-content:center">${cur?`<img src="${esc(cur)}" style="max-height:90px;max-width:100%">`:'<span style="color:#888">ยังไม่มีลายเซ็น</span>'}</div>
@@ -794,9 +806,10 @@ function tDraw(){
  const open=L.filter(w=>!['completed','cancelled'].includes(w.status));
  const cat={over:[],soon:[],doing:[],rev:[],later:[],done:[]};
  open.forEach(w=>{if(w.status==='pending_review')cat.rev.push(w);else if(w.is_overdue||w.planned_date<td)cat.over.push(w);else if(w.status==='in_progress')cat.doing.push(w);else if(w.planned_date<=wk)cat.soon.push(w);else cat.later.push(w)});
- cat.done=L.filter(w=>w.status==='completed'&&w.planned_date>=ago).reverse();
+ const dd=w=>w.actual_complete?ldate(w.actual_complete):w.planned_date;
+ cat.done=L.filter(w=>w.status==='completed'&&dd(w)>=ago).sort((a,b)=>dd(b).localeCompare(dd(a)));
  const ret=w=>w.status==='in_progress'&&w.review_note;
- const doneMo=L.filter(w=>w.status==='completed'&&w.planned_date.slice(0,7)===mo).length;
+ const doneMo=L.filter(w=>w.status==='completed'&&dd(w).slice(0,7)===mo).length;
  const yrAll=L.filter(w=>w.planned_date.slice(0,4)===td.slice(0,4)&&w.status!=='cancelled'),yrDone=yrAll.filter(w=>w.status==='completed').length;
  const card=(w,cls)=>{const mine=isE()||(isT()&&MY&&w.technician_id===MY.id);
   return`<div class="kc ${cls||''}"><b>${esc(mname(w.machine_id))}</b><div class="mu">${esc(w.wo_number)} · กำหนด ${fd(w.planned_date)}${w.machine_class?' · คลาส '+w.machine_class:''}</div>
@@ -806,7 +819,7 @@ function tDraw(){
  let sum='';
  if(!isT()&&ST.tdt==='all'){
   const rows=techOpts().map(([id,n])=>{const x=ST.tw.filter(w=>w.technician_id===id),o=x.filter(w=>!['completed','cancelled'].includes(w.status));
-   return[id,n,o.filter(w=>(w.is_overdue||w.planned_date<td)&&w.status!=='pending_review').length,o.filter(w=>!w.is_overdue&&w.planned_date>=td&&w.planned_date<=wk&&['planned','assigned'].includes(w.status)).length,o.filter(w=>w.status==='in_progress').length,o.filter(w=>w.status==='pending_review').length,x.filter(w=>w.status==='completed'&&w.planned_date.slice(0,7)===mo).length]});
+   return[id,n,o.filter(w=>(w.is_overdue||w.planned_date<td)&&w.status!=='pending_review').length,o.filter(w=>!w.is_overdue&&w.planned_date>=td&&w.planned_date<=wk&&['planned','assigned'].includes(w.status)).length,o.filter(w=>w.status==='in_progress').length,o.filter(w=>w.status==='pending_review').length,x.filter(w=>w.status==='completed'&&(w.actual_complete?ldate(w.actual_complete):w.planned_date).slice(0,7)===mo).length]});
   sum=`<div class="card"><b>สรุปรายช่าง</b><div class="tw"><table><tr><th>ช่าง</th><th>เลยกำหนด</th><th>ถึงกำหนด 7 วัน</th><th>กำลังทำ</th><th>รอตรวจ</th><th>เสร็จเดือนนี้</th><th></th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td class="${r[2]?'er':''}">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td><button class="s" onclick="ST.tdt='${r[0]}';pTech()">ดูงาน</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีช่าง</td></tr>'}</table></div></div>`}
  $('tv').innerHTML=`<div class="kpis">
   <div class="kpi" style="--ac:#ef4444"><div class="mu">เลยกำหนด</div><b style="font-size:26px">${cat.over.length}</b></div>
