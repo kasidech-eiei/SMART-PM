@@ -401,7 +401,7 @@ async function pPlan(){
  ${isE()?`<div class="grp"><small>1) สร้างแผน</small><button class="a" onclick="planGen()" title="สร้างให้เครื่องที่ใช้งานและมีคลาสทั้งหมด">สร้างแผนประจำปี (ทั้งโรงงาน)</button><button class="a" onclick="planPick()">สร้างแผนรายเครื่อง</button></div>
  <div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button>`:''}${isE()?`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`:isS()?`<div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button></div>`:''}${isE()?`<button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button></div>
  <div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button><button onclick="planImport()">นำเข้าแผน Excel</button></div>
- <div class="grp"><small>ยกเลิก / ลบ</small><button class="d" onclick="planCancelAll()" title="ยกเลิกแผนทั้งหมดตามปีและเดือนที่เลือกในตัวกรอง">ยกเลิกแผนตามตัวกรอง</button><button class="d" id="pdel" onclick="planDelSel()" disabled>ลบแผนที่เลือก (0)</button></div>`:`<div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button></div>`}
+ <div class="grp"><small>ยกเลิก / ลบ</small><button class="d" id="pcan" onclick="planCancelSel()" disabled>ยกเลิกแผนที่เลือก (0)</button><button id="pres" onclick="planRestoreSel()" disabled>กู้คืนแผนที่ยกเลิก (0)</button><button class="d" onclick="planCancelAll()" title="ยกเลิกแผนทั้งหมดตามปีและเดือนที่เลือกในตัวกรอง">ยกเลิกทั้งหมดตามตัวกรอง</button><button class="d" id="pdel" onclick="planDelSel()" disabled>ลบแผนที่เลือก (0)</button></div>`:`<div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button></div>`}
  <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button></div>
  <div class="bar"><input placeholder="ค้นหาเครื่องจักร" value="${esc(ST.q)}" oninput="ST.q=this.value;planDraw()">${monthSel('planDraw()')}
  <select onchange="ST.cls=this.value;planDraw()"><option value="all">ทุกคลาส</option>${['A','B','C'].map(c=>`<option ${ST.cls===c?'selected':''}>${c}</option>`).join('')}</select>
@@ -415,10 +415,10 @@ function planDraw(){planSelCount();let P;const L=planList(),cl=id=>(C.machines.f
   let c=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="h">${d}</div>`).join('')+'<div style="border:0"></div>'.repeat(first);
   for(let d=1;d<=days;d++){const ds=ST.year+'-'+pad(m+1)+'-'+pad(d);c+=`<div><b>${d}</b>${L.filter(p=>p.planned_date===ds).map(p=>`<em class="${cl(p.machine_id)}">${esc((C.machines.find(x=>x.id===p.machine_id)||{}).machine_code)}</em>`).join('')}</div>`}
   $('pv').innerHTML=`<b>${MN[m]} ${ST.year}</b> <span class="mu">(เลือกเดือนจากตัวกรอง)</span><div class="cal" style="margin-top:6px">${c}</div>`;return}
- const dr=L.filter(p=>['draft','cancelled'].includes(p.status)),allSel=dr.length>0&&dr.every(p=>ST.psel.has(p.id));
+ const dr=L.filter(p=>['draft','pending_approval','approved','cancelled'].includes(p.status)),allSel=dr.length>0&&dr.every(p=>ST.psel.has(p.id));
  P=pageOf('plan',L,ST.year+'|'+ST.month+'|'+ST.cls+'|'+ST.tech+'|'+ST.q+'|'+ST.showc);
- $('pv').innerHTML=`<table><tr>${isE()?`<th><input type="checkbox" title="เลือกทั้งหมดตามตัวกรอง (${dr.length} ฉบับร่าง)" ${allSel?'checked':''} onchange="planSelAll(this.checked)"></th>`:''}<th>วันที่</th><th>เครื่องจักร</th><th>คลาส</th><th>รอบ</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(p=>{const rq=p.reschedule_status==='requested';
-  return`<tr>${isE()?`<td>${['draft','cancelled'].includes(p.status)?`<input type="checkbox" ${ST.psel.has(p.id)?'checked':''} onchange="planSel('${p.id}',this.checked)">`:''}</td>`:''}<td>${fd(p.planned_date)}</td><td>${esc(mname(p.machine_id))}</td><td class="${cl(p.machine_id)}"><b>${cl(p.machine_id)}</b></td><td>${p.cycle_no}</td>
+ $('pv').innerHTML=`<table><tr>${isE()?`<th><input type="checkbox" title="เลือกทั้งหมดตามตัวกรอง (${dr.length} แผน)" ${allSel?'checked':''} onchange="planSelAll(this.checked)"></th>`:''}<th>วันที่</th><th>เครื่องจักร</th><th>คลาส</th><th>รอบ</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(p=>{const rq=p.reschedule_status==='requested';
+  return`<tr>${isE()?`<td>${['draft','pending_approval','approved','cancelled'].includes(p.status)?`<input type="checkbox" ${ST.psel.has(p.id)?'checked':''} onchange="planSel('${p.id}',this.checked)">`:''}</td>`:''}<td>${fd(p.planned_date)}</td><td>${esc(mname(p.machine_id))}</td><td class="${cl(p.machine_id)}"><b>${cl(p.machine_id)}</b></td><td>${p.cycle_no}</td>
   <td>${isA()&&p.status!=='cancelled'?`<select onchange="planAssign('${p.id}',this.value)"><option value="">-</option>${techOpts().map(([i,n])=>`<option value="${i}" ${p.technician_id===i?'selected':''}>${esc(n)}</option>`).join('')}</select>`:esc(tname(p.technician_id))}</td>
   <td><span class="tag ${p.status==='approved'?'ok':p.status==='pending_approval'?'wn':''}">${PS[p.status]}</span>${rq?`<div class="wn">ขอเลื่อนเป็น ${fd(p.reschedule_date)}<br><small>${esc(p.reschedule_reason)}</small></div>`:''}</td>
   <td>${isE()&&p.status==='draft'?`<button class="s" onclick="planDate('${p.id}')">แก้วันที่</button>`:''}${isE()&&['draft','pending_approval','approved'].includes(p.status)?`<button class="s" onclick="planCancel('${p.id}')">ยกเลิก</button>`:''}${isE()&&['draft','cancelled'].includes(p.status)?`<button class="s" onclick="planDelOne('${p.id}')">ลบ</button>`:''}${p.status==='approved'&&!rq?`<button class="s" onclick="planResch('${p.id}')">${isA()?'เลื่อนนัด':'ขอเลื่อน'}</button>`:''}${rq&&isA()?`<button class="s" onclick="planDecide('${p.id}',true)">อนุมัติเลื่อน</button><button class="s" onclick="planDecide('${p.id}',false)">ปฏิเสธ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีแผน — Engineer กด "สร้างแผนประจำปี"</td></tr>'}</table>${P.html}`}
@@ -473,11 +473,23 @@ async function planImportGo(){const u=ST.pimp,b=$('pimpgo');b.disabled=true;let 
  if(bad.length)modal(`<h3 style="margin-top:0">บันทึกบางส่วน</h3><p>สำเร็จ ${ok} · ไม่สำเร็จ ${bad.length}</p><div class="tw" style="max-height:240px;overflow:auto"><table class="wrap">${bad.slice(0,50).map(x=>`<tr><td>${esc(x)}</td></tr>`).join('')}</table></div><div style="text-align:right;margin-top:10px"><button class="a" onclick="closeM();pPlan()">ปิด</button></div>`);
  else toast('บันทึก '+ok+' แผนแล้ว');pPlan()}
 ST.psel=new Set();
-function planSelCount(){const b=$('pdel');if(b){b.textContent='ลบแผนที่เลือก ('+ST.psel.size+')';b.disabled=!ST.psel.size}}
+function planSelBy(f){return [...ST.psel].filter(id=>{const p=ST.plans.find(x=>x.id===id);return p&&f(p)})}
+function planSelCount(){const dl=planSelBy(p=>['draft','cancelled'].includes(p.status)).length,cn=planSelBy(p=>['draft','pending_approval','approved'].includes(p.status)).length,rs=planSelBy(p=>p.status==='cancelled').length;
+ const b=$('pdel');if(b){b.textContent='ลบแผนที่เลือก ('+dl+')';b.disabled=!dl}
+ const c=$('pcan');if(c){c.textContent='ยกเลิกแผนที่เลือก ('+cn+')';c.disabled=!cn}
+ const r=$('pres');if(r){r.textContent='กู้คืนแผนที่ยกเลิก ('+rs+')';r.disabled=!rs}}
+async function planCancelSel(){const ids=planSelBy(p=>['draft','pending_approval','approved'].includes(p.status));if(!ids.length)return toast('ยังไม่ได้เลือกแผนที่ยกเลิกได้',true);
+ if(!confirm('ยกเลิกแผนที่เลือก '+ids.length+' แผน?\nไม่ลบข้อมูล เก็บประวัติไว้ และกู้คืนเป็นฉบับร่างได้ภายหลัง\nแผนที่มีใบงานแล้วจะถูกข้าม'))return;
+ try{let c=0,k=0;for(let i=0;i<ids.length;i+=200){const r=await Q(sb.rpc('cancel_selected_plans',{p_ids:ids.slice(i,i+200)}));c+=r.cancelled;k+=r.skipped_has_work_order}
+  ST.psel=new Set();toast(planCancelMsg({cancelled:c,skipped_has_work_order:k}),!c);pPlan()}catch(e){fail(e)}}
+async function planRestoreSel(){const ids=planSelBy(p=>p.status==='cancelled');if(!ids.length)return toast('ยังไม่ได้เลือกแผนที่ยกเลิกแล้ว',true);
+ if(!confirm('กู้คืนแผนที่ยกเลิก '+ids.length+' แผน กลับเป็นฉบับร่าง?'))return;
+ try{let c=0;for(let i=0;i<ids.length;i+=200){const r=await Q(sb.rpc('restore_plans',{p_ids:ids.slice(i,i+200)}));c+=r.restored}
+  ST.psel=new Set();toast('กู้คืน '+c+' แผน (เป็นฉบับร่าง ต้องส่งอนุมัติใหม่)');pPlan()}catch(e){fail(e)}}
 function planSel(id,on){on?ST.psel.add(id):ST.psel.delete(id);planDraw()}
-function planSelAll(on){planList().filter(p=>['draft','cancelled'].includes(p.status)).forEach(p=>on?ST.psel.add(p.id):ST.psel.delete(p.id));planDraw()}
+function planSelAll(on){planList().filter(p=>['draft','pending_approval','approved','cancelled'].includes(p.status)).forEach(p=>on?ST.psel.add(p.id):ST.psel.delete(p.id));planDraw()}
 async function planDelOne(id){ST.psel=new Set([id]);await planDelSel()}
-async function planDelSel(){const ids=[...ST.psel];if(!ids.length)return toast('ยังไม่ได้เลือกแผนฉบับร่าง (ติ๊กช่องหน้าแถว หรือช่องบนหัวตารางเพื่อเลือกทั้งหมดตามตัวกรอง)',true);
+async function planDelSel(){const ids=planSelBy(p=>['draft','cancelled'].includes(p.status));if(!ids.length)return toast('ยังไม่ได้เลือกแผนฉบับร่าง (ติ๊กช่องหน้าแถว หรือช่องบนหัวตารางเพื่อเลือกทั้งหมดตามตัวกรอง)',true);
  if(!confirm('ลบแผนที่เลือก '+ids.length+' แผน ถาวร?\nลบได้เฉพาะฉบับร่าง/ที่ยกเลิก ที่ยังไม่มีใบงาน (มีบันทึกใน audit log)'))return;
  try{let d=0,k=0;for(let i=0;i<ids.length;i+=200){const r=await Q(sb.rpc('delete_draft_plans',{p_ids:ids.slice(i,i+200)}));d+=r.deleted;k+=r.skipped}
   ST.psel=new Set();toast('ลบแล้ว '+d+' แผน'+(k?' · ข้าม '+k:''),!d);pPlan()}catch(e){fail(e)}}
