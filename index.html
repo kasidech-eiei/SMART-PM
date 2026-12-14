@@ -730,19 +730,27 @@ async function useAdd(){
   await Q(sb.from('spare_parts_usage').insert(r));closeM();toast('บันทึกแล้ว สต็อกถูกตัดอัตโนมัติ');pParts()})}
 
 /* ---------- machine history ---------- */
+ST.hs='';ST.hmq='';
+function hOpts(){const q=ST.hmq.trim().toLowerCase();const L=C.machines.filter(m=>!q||[m.machine_code,m.name,m.machine_type,m.model,m.location].join(' ').toLowerCase().includes(q));return L}
+function hSelDraw(){const L=hOpts();if(L.length&&!L.some(m=>m.id===ST.hm)){ST.hm=L[0].id;pHistLoad()}
+ $('hms').innerHTML=L.map(m=>`<option value="${m.id}" ${m.id===ST.hm?'selected':''}>${esc(m.machine_code+' '+m.name)}</option>`).join('')||'<option value="">ไม่พบเครื่องจักร</option>';
+ $('hmc').textContent=ST.hmq?L.length+' เครื่อง':''}
 async function pHist(){
- if(!ST.hm&&C.machines.length)ST.hm=C.machines[0].id;
- $('body').innerHTML=`<div class="card"><div class="bar"><select id="hms" onchange="ST.hm=this.value;pHistLoad()">${C.machines.map(m=>`<option value="${m.id}" ${m.id===ST.hm?'selected':''}>${esc(m.machine_code+' '+m.name)}</option>`).join('')}</select>
+ if(!ST.hm&&C.machines.length)ST.hm=C.machines[0].id;ST.hmq='';ST.hs='';
+ $('body').innerHTML=`<div class="card"><div class="bar"><input id="hmq" placeholder="ค้นหาเครื่อง (รหัส / ชื่อ / ประเภท / ยี่ห้อ)" oninput="ST.hmq=this.value;hSelDraw()"><span class="mu" id="hmc"></span><select id="hms" onchange="ST.hm=this.value;pHistLoad()">${C.machines.map(m=>`<option value="${m.id}" ${m.id===ST.hm?'selected':''}>${esc(m.machine_code+' '+m.name)}</option>`).join('')}</select>
  <select onchange="ST.ht=this.value;pHistLoad()"><option value="all">ทุกประเภท</option>${Object.entries(EV).map(([k,v])=>`<option value="${k}" ${ST.ht===k?'selected':''}>${v}</option>`).join('')}</select>
- <span class="mu">ตั้งแต่</span><input type="date" value="${ST.hf}" onchange="ST.hf=this.value;pHistLoad()"><span class="mu">ถึง</span><input type="date" value="${ST.he}" onchange="ST.he=this.value;pHistLoad()"></div><div id="hv"></div></div>`;
+ <span class="mu">ตั้งแต่</span><input type="date" value="${ST.hf}" onchange="ST.hf=this.value;pHistLoad()"><span class="mu">ถึง</span><input type="date" value="${ST.he}" onchange="ST.he=this.value;pHistLoad()">
+ <input id="hsq" placeholder="ค้นหาในรายละเอียดประวัติ" oninput="ST.hs=this.value;hDraw()"></div><div id="hv"></div></div>`;
  if(ST.hm)pHistLoad();else $('hv').innerHTML='<div class="mu">ยังไม่มีเครื่องจักร</div>';
 }
 async function pHistLoad(){try{
  let q=sb.from('machine_history').select('*').eq('machine_id',ST.hm).order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(500);
  if(ST.ht!=='all')q=q.eq('event_type',ST.ht);if(ST.hf)q=q.gte('event_date',ST.hf);if(ST.he)q=q.lte('event_date',ST.he);
- const L=await Q(q);const hrs=L.reduce((s,v)=>s+(+v.manhours||0),0),cost=L.reduce((s,v)=>s+(+v.cost||0),0);
+ ST.hl=await Q(q);hDraw()}catch(e){fail(e)}}
+function hDraw(){const s=(ST.hs||'').trim().toLowerCase(),L=(ST.hl||[]).filter(v=>!s||((v.summary||'')+' '+(EV[v.event_type]||v.event_type)).toLowerCase().includes(s));
+ const hrs=L.reduce((s,v)=>s+(+v.manhours||0),0),cost=L.reduce((s,v)=>s+(+v.cost||0),0);
  $('hv').innerHTML=`<div class="kpis"><div class="kpi"><b>${L.filter(v=>v.event_type==='pm').length}</b><span>PM</span></div><div class="kpi"><b>${L.filter(v=>v.event_type==='abnormality').length}</b><span>ความผิดปกติ</span></div><div class="kpi"><b>${hrs}</b><span>ชั่วโมงบำรุงรักษา</span></div><div class="kpi"><b>${cost.toLocaleString()}</b><span>ค่าบริการภายนอก (บาท)</span></div></div>
- <div class="tw"><table class="wrap"><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th></tr>${L.map(v=>`<tr><td>${fd(v.event_date)}</td><td><span class="tag">${EV[v.event_type]||v.event_type}</span></td><td>${esc(v.summary)}</td></tr>`).join('')||'<tr><td colspan=3 class="mu">ยังไม่มีประวัติ — เกิดขึ้นเองเมื่อมีการปิดใบงาน ความผิดปกติ การใช้อะไหล่ หรือ PM ภายนอก</td></tr>'}</table></div>`}catch(e){fail(e)}}
+ <div class="tw"><table class="wrap"><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th></tr>${L.map(v=>`<tr><td>${fd(v.event_date)}</td><td><span class="tag">${EV[v.event_type]||v.event_type}</span></td><td>${esc(v.summary)}</td></tr>`).join('')||`<tr><td colspan=3 class="mu">${s?'ไม่พบรายการที่ตรงกับคำค้น':'ยังไม่มีประวัติ — เกิดขึ้นเองเมื่อมีการปิดใบงาน ความผิดปกติ การใช้อะไหล่ หรือ PM ภายนอก'}</td></tr>`}</table></div>`}
 
 /* ---------- external PM ---------- */
 async function pExt(){
