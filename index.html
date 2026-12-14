@@ -27,7 +27,7 @@ h2{margin:0;font-size:22px;color:#fff}h2 small{display:block;font-size:12px;colo
 .kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .kp{display:flex;gap:12px;align-items:center;background:linear-gradient(160deg,#0d2147,#09173a);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .kp .ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff}.kp .ic svg{width:24px;height:24px}
-.kp.lk{cursor:pointer;transition:transform .12s,border-color .12s}.kp.lk:hover{transform:translateY(-2px);border-color:#4f9bff}.kp small{display:block;color:#c6d6ef;font-size:12px;letter-spacing:.3px}.kp b{display:block;font-size:30px;line-height:1.15;color:#fff}.kp span{color:var(--mu);font-size:11px}
+.kpi.lk{cursor:pointer;transition:transform .12s}.kpi.lk:hover{transform:translateY(-2px)}.kp.lk{cursor:pointer;transition:transform .12s,border-color .12s}.kp.lk:hover{transform:translateY(-2px);border-color:#4f9bff}.kp small{display:block;color:#c6d6ef;font-size:12px;letter-spacing:.3px}.kp b{display:block;font-size:30px;line-height:1.15;color:#fff}.kp span{color:var(--mu);font-size:11px}
 .kp.hot{border:2px solid var(--er);box-shadow:0 0 18px #ff5a5f33}
 .g3{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:14px}.g3b{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
 @media(max-width:1100px){.g3,.g3b{grid-template-columns:1fr}}
@@ -821,14 +821,18 @@ function tDraw(){
   const rows=techOpts().map(([id,n])=>{const x=ST.tw.filter(w=>w.technician_id===id),o=x.filter(w=>!['completed','cancelled'].includes(w.status));
    return[id,n,o.filter(w=>(w.is_overdue||w.planned_date<td)&&w.status!=='pending_review').length,o.filter(w=>!w.is_overdue&&w.planned_date>=td&&w.planned_date<=wk&&['planned','assigned'].includes(w.status)).length,o.filter(w=>w.status==='in_progress').length,o.filter(w=>w.status==='pending_review').length,x.filter(w=>w.status==='completed'&&(w.actual_complete?ldate(w.actual_complete):w.planned_date).slice(0,7)===mo).length]});
   sum=`<div class="card"><b>สรุปรายช่าง</b><div class="tw"><table><tr><th>ช่าง</th><th>เลยกำหนด</th><th>ถึงกำหนด 7 วัน</th><th>กำลังทำ</th><th>รอตรวจ</th><th>เสร็จเดือนนี้</th><th></th></tr>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td class="${r[2]?'er':''}">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td><button class="s" onclick="ST.tdt='${r[0]}';pTech()">ดูงาน</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">ยังไม่มีช่าง</td></tr>'}</table></div></div>`}
+ ST.tl={over:cat.over,soon:cat.soon,doing:open.filter(w=>w.status==='in_progress'),rev:cat.rev,doneMo:L.filter(w=>w.status==='completed'&&dd(w).slice(0,7)===mo).sort((a,b)=>dd(b).localeCompare(dd(a))),yr:yrAll.filter(w=>w.status==='completed').sort((a,b)=>dd(b).localeCompare(dd(a))),later:cat.later,done:cat.done};
  $('tv').innerHTML=`<div class="kpis">
-  <div class="kpi" style="--ac:#ef4444"><div class="mu">เลยกำหนด</div><b style="font-size:26px">${cat.over.length}</b></div>
-  <div class="kpi" style="--ac:#f59e0b"><div class="mu">ถึงกำหนดใน 7 วัน</div><b style="font-size:26px">${cat.soon.length}</b></div>
-  <div class="kpi" style="--ac:#2f80ff"><div class="mu">กำลังดำเนินการ</div><b style="font-size:26px">${open.filter(w=>w.status==='in_progress').length}</b></div>
-  <div class="kpi" style="--ac:#a855f7"><div class="mu">รอตรวจสอบ</div><b style="font-size:26px">${cat.rev.length}</b></div>
-  <div class="kpi" style="--ac:#22c55e"><div class="mu">เสร็จเดือนนี้</div><b style="font-size:26px">${doneMo}</b></div>
-  <div class="kpi" style="--ac:#06b6d4"><div class="mu">เสร็จทั้งปี</div><b style="font-size:26px">${yrAll.length?Math.round(yrDone*100/yrAll.length):0}%</b><div class="mu">${yrDone}/${yrAll.length} ใบ</div></div></div>${sum}
+  <div class="kpi lk" onclick="tList('over')" style="--ac:#ef4444"><div class="mu">เลยกำหนด</div><b style="font-size:26px">${cat.over.length}</b></div>
+  <div class="kpi lk" onclick="tList('soon')" style="--ac:#f59e0b"><div class="mu">ถึงกำหนดใน 7 วัน</div><b style="font-size:26px">${cat.soon.length}</b></div>
+  <div class="kpi lk" onclick="tList('doing')" style="--ac:#2f80ff"><div class="mu">กำลังดำเนินการ</div><b style="font-size:26px">${open.filter(w=>w.status==='in_progress').length}</b></div>
+  <div class="kpi lk" onclick="tList('rev')" style="--ac:#a855f7"><div class="mu">รอตรวจสอบ</div><b style="font-size:26px">${cat.rev.length}</b></div>
+  <div class="kpi lk" onclick="tList('doneMo')" style="--ac:#22c55e"><div class="mu">เสร็จเดือนนี้</div><b style="font-size:26px">${doneMo}</b></div>
+  <div class="kpi lk" onclick="tList('yr')" style="--ac:#06b6d4"><div class="mu">เสร็จทั้งปี</div><b style="font-size:26px">${yrAll.length?Math.round(yrDone*100/yrAll.length):0}%</b><div class="mu">${yrDone}/${yrAll.length} ใบ</div></div></div>${sum}
  <div class="kb">${col('เลยกำหนด',cat.over,'er')}${col('ถึงกำหนดใน 7 วัน',cat.soon,'wn')}${col('กำลังดำเนินการ',cat.doing,'')}${col('รอตรวจสอบ',cat.rev,'')}${col('เสร็จแล้ว (30 วัน)',cat.done,'ok')}${col('งานล่วงหน้า',cat.later,'')}</div>`}
+const TLT={over:'เลยกำหนด',soon:'ถึงกำหนดใน 7 วัน',doing:'กำลังดำเนินการ',rev:'รอตรวจสอบ',doneMo:'เสร็จเดือนนี้',yr:'เสร็จแล้วทั้งปี',later:'งานล่วงหน้า',done:'เสร็จแล้ว (30 วัน)'};
+function tList(k){const L=(ST.tl||{})[k]||[];const dd=w=>w.actual_complete?ldate(w.actual_complete):'';
+ modal(`<h3 style="margin-top:0">${TLT[k]||''} <span class="pill">${L.length} ใบ</span></h3><div class="tw" style="max-height:60vh;overflow:auto"><table><tr><th>ใบงาน</th><th>เครื่องจักร</th>${isT()?'':'<th>ช่าง</th>'}<th>กำหนด</th><th>เสร็จเมื่อ</th><th>สถานะ</th><th></th></tr>${L.map(w=>`<tr><td>${esc(w.wo_number)}</td><td>${esc(mname(w.machine_id))}</td>${isT()?'':`<td>${esc(tname(w.technician_id))}</td>`}<td class="${w.is_overdue?'er':''}">${fd(w.planned_date)}</td><td>${dd(w)?fd(dd(w)):'-'}</td><td>${woLabel(w)}</td><td><button class="s" onclick="closeM();woOpen('${w.id}')">เปิด</button></td></tr>`).join('')||'<tr><td colspan=7 class="mu">ไม่มีใบงาน</td></tr>'}</table></div><div class="bar" style="margin-top:10px;justify-content:flex-end"><button onclick="closeM()">ปิด</button></div>`)}
 async function tStart(id){try{await Q(sb.from('pm_work_orders').update({status:'in_progress'}).eq('id',id));if(isE())await proxyNote(id,'เริ่มงานแทนช่าง');await pTech();woOpen(id)}catch(e){fail(e)}}
 /* ---------- users & technicians (Engineer) ---------- */
 async function pUsers(){
