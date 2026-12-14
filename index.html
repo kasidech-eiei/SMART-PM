@@ -2,6 +2,11 @@
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CPMS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e5aaa">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CPMS">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -877,4 +882,6 @@ async function techAct(id,v){try{await Q(sb.from('technicians').update({is_activ
 const PAGES={tech:pTech,dash:pDash,mach:pMach,plan:pPlan,wo:pWo,abn:pAbn,parts:pParts,hist:pHist,ext:pExt,chk:pChk,users:pUsers};
 $('md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 boot();
+
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script></body></html>

@@ -1,0 +1,17 @@
+{
+  "name": "CPMS - ระบบบำรุงรักษาเชิงป้องกัน",
+  "short_name": "CPMS",
+  "description": "Computerized Preventive Maintenance System",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e5aaa",
+  "theme_color": "#1e5aaa",
+  "lang": "th",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
