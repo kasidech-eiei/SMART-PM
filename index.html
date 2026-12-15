@@ -754,17 +754,29 @@ async function pHist(){
  $('body').innerHTML=`<div class="card"><div class="bar"><input id="hmq" placeholder="ค้นหาเครื่อง (รหัส / ชื่อ / ประเภท / ยี่ห้อ)" oninput="ST.hmq=this.value;hSelDraw()"><span class="mu" id="hmc"></span><select id="hms" onchange="ST.hm=this.value;pHistLoad()">${C.machines.map(m=>`<option value="${m.id}" ${m.id===ST.hm?'selected':''}>${esc(m.machine_code+' '+m.name)}</option>`).join('')}</select>
  <select onchange="ST.ht=this.value;pHistLoad()"><option value="all">ทุกประเภท</option>${Object.entries(EV).map(([k,v])=>`<option value="${k}" ${ST.ht===k?'selected':''}>${v}</option>`).join('')}</select>
  <span class="mu">ตั้งแต่</span><input type="date" value="${ST.hf}" onchange="ST.hf=this.value;pHistLoad()"><span class="mu">ถึง</span><input type="date" value="${ST.he}" onchange="ST.he=this.value;pHistLoad()">
- <input id="hsq" placeholder="ค้นหาในรายละเอียดประวัติ" oninput="ST.hs=this.value;hDraw()"></div><div id="hv"></div></div>`;
+ <input id="hsq" placeholder="ค้นหาในรายละเอียดประวัติ" oninput="ST.hs=this.value;hDraw()">${isE()?'<button class="a" onclick="histAdd()">+ เพิ่มประวัติ</button>':''}<button onclick="histExport()">ส่งออก Excel (เครื่องนี้)</button><button onclick="histExportAll()">ส่งออกทุกเครื่อง</button></div><div id="hv"></div></div>`;
  if(ST.hm)pHistLoad();else $('hv').innerHTML='<div class="mu">ยังไม่มีเครื่องจักร</div>';
 }
 async function pHistLoad(){try{
  let q=sb.from('machine_history').select('*').eq('machine_id',ST.hm).order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(500);
  if(ST.ht!=='all')q=q.eq('event_type',ST.ht);if(ST.hf)q=q.gte('event_date',ST.hf);if(ST.he)q=q.lte('event_date',ST.he);
  ST.hl=await Q(q);hDraw()}catch(e){fail(e)}}
+function histRow(v){const m=C.machines.find(x=>x.id===v.machine_id)||{};return{'รหัสเครื่อง':m.machine_code||'','ชื่อเครื่อง':m.name||'','ประเภทเครื่อง':m.machine_type||'','วันที่':v.event_date||'','ประเภทเหตุการณ์':EV[v.event_type]||v.event_type||'','รายละเอียด':v.summary||'','ชั่วโมงทำงาน':v.manhours??'','ค่าใช้จ่าย (บาท)':v.cost??''}}
+function histFile(rows,name){const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:14},{wch:26},{wch:20},{wch:12},{wch:16},{wch:60},{wch:12},{wch:14}];XLSX.utils.book_append_sheet(wb,ws,'ประวัติเครื่อง');XLSX.writeFile(wb,name+'_'+new Date().toISOString().slice(0,10)+'.xlsx')}
+function histAdd(){if(!ST.hm)return toast('เลือกเครื่องก่อน',true);const m=C.machines.find(x=>x.id===ST.hm);
+ form('เพิ่มประวัติ: '+(m?m.machine_code+' '+m.name:''),[['event_type','ประเภท','select',[['corrective','ซ่อมแก้ไข'],['breakdown','เสียฉุกเฉิน'],['pm','PM (ก่อนใช้ระบบ)'],['spare_part','อะไหล่'],['external_pm','PM ภายนอก'],['note','บันทึกทั่วไป (ติดตั้ง/ย้าย/ดัดแปลง ฯลฯ)']]],['event_date','วันที่เกิดเหตุ','date'],['summary','รายละเอียด','textarea',null,1],['manhours','ชั่วโมงงาน (ถ้ามี)','number'],['cost','ค่าใช้จ่าย บาท (ถ้ามี)','number']],{event_date:new Date().toISOString().slice(0,10)},async o=>{
+  if(!o.summary)return toast('ระบุรายละเอียด',true);if(!o.event_date)return toast('ระบุวันที่',true);
+  await Q(sb.from('machine_history').insert({machine_id:ST.hm,event_type:o.event_type,event_date:o.event_date,summary:o.summary,ref_table:'manual',manhours:o.manhours===''?null:+o.manhours,cost:o.cost===''?null:+o.cost}));
+  closeM();toast('เพิ่มประวัติแล้ว');pHistLoad()})}
+function histExport(){if(!xlReady())return;const s=(ST.hs||'').trim().toLowerCase(),L=(ST.hl||[]).filter(v=>!s||((v.summary||'')+' '+(EV[v.event_type]||v.event_type)).toLowerCase().includes(s));
+ if(!L.length)return toast('ไม่มีรายการให้ส่งออก',true);const m=C.machines.find(x=>x.id===ST.hm)||{};histFile(L.map(histRow),'CPMS_history_'+(m.machine_code||''));toast('ส่งออก '+L.length+' รายการแล้ว')}
+async function histExportAll(){if(!xlReady())return;try{toast('กำลังดึงประวัติทุกเครื่อง...');
+ const L=await all('machine_history','*',q=>{q=q.order('event_date',{ascending:false});if(ST.ht!=='all')q=q.eq('event_type',ST.ht);if(ST.hf)q=q.gte('event_date',ST.hf);if(ST.he)q=q.lte('event_date',ST.he);return q});
+ if(!L.length)return toast('ไม่มีรายการให้ส่งออก',true);histFile(L.map(histRow),'CPMS_history_all');toast('ส่งออก '+L.length+' รายการแล้ว (ตามตัวกรองประเภทและวันที่)')}catch(e){fail(e)}}
 function hDraw(){const s=(ST.hs||'').trim().toLowerCase(),L=(ST.hl||[]).filter(v=>!s||((v.summary||'')+' '+(EV[v.event_type]||v.event_type)).toLowerCase().includes(s));
  const hrs=L.reduce((s,v)=>s+(+v.manhours||0),0),cost=L.reduce((s,v)=>s+(+v.cost||0),0);
  $('hv').innerHTML=`<div class="kpis"><div class="kpi"><b>${L.filter(v=>v.event_type==='pm').length}</b><span>PM</span></div><div class="kpi"><b>${L.filter(v=>v.event_type==='abnormality').length}</b><span>ความผิดปกติ</span></div><div class="kpi"><b>${hrs}</b><span>ชั่วโมงบำรุงรักษา</span></div><div class="kpi"><b>${cost.toLocaleString()}</b><span>ค่าบริการภายนอก (บาท)</span></div></div>
- <div class="tw"><table class="wrap"><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th></tr>${L.map(v=>`<tr><td>${fd(v.event_date)}</td><td><span class="tag">${EV[v.event_type]||v.event_type}</span></td><td>${esc(v.summary)}</td></tr>`).join('')||`<tr><td colspan=3 class="mu">${s?'ไม่พบรายการที่ตรงกับคำค้น':'ยังไม่มีประวัติ — เกิดขึ้นเองเมื่อมีการปิดใบงาน ความผิดปกติ การใช้อะไหล่ หรือ PM ภายนอก'}</td></tr>`}</table></div>`}
+ <div class="tw"><table class="wrap"><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th></tr>${L.map(v=>`<tr><td>${fd(v.event_date)}</td><td><span class="tag">${EV[v.event_type]||v.event_type}</span></td><td>${esc(v.summary)}</td></tr>`).join('')||`<tr><td colspan=3 class="mu">${s?'ไม่พบรายการที่ตรงกับคำค้น':'ยังไม่มีประวัติ — เกิดเองเมื่อปิดใบงาน/ความผิดปกติ/อะไหล่/PM ภายนอก หรือกด + เพิ่มประวัติ'}</td></tr>`}</table></div>`}
 
 /* ---------- external PM ---------- */
 async function pExt(){
@@ -783,10 +795,39 @@ async function pChk(){
  const I=ST.ct?await Q(sb.from('checklist_items').select('*').eq('template_id',ST.ct).order('category').order('sort_order').order('item_text')):[];ST.items=I;ST.tpls=T;
  const cnt={};(await all('checklist_items','template_id,is_active')).forEach(x=>{if(x.is_active)cnt[x.template_id]=(cnt[x.template_id]||0)+1});
  const cats=[...CATS.filter(c=>I.some(i=>i.category===c)),...[...new Set(I.map(i=>i.category))].filter(c=>!CATS.includes(c))];
- $('body').innerHTML=`<div class="card"><div class="bar"><span>ชุดเช็คลิสต์</span><select onchange="ST.ct=this.value;pChk()">${T.map(t=>`<option value="${t.id}" ${t.id===ST.ct?'selected':''}>${esc(t.machine_type)} (${cnt[t.id]||0} หัวข้อ)</option>`).join('')}</select>${isE()?`<button onclick="tplAdd()">+ ชุดใหม่</button>${ST.ct?'<button onclick="tplRename()">เปลี่ยนชื่อ</button><button onclick="tplCopy()">คัดลอกชุดนี้</button>':''}${ST.ct?'<button class="a" onclick="itemEdit()">+ เพิ่มหัวข้อตรวจ</button><button onclick="tplDel()">ลบประเภทนี้</button>':''}`:''}</div>
+ $('body').innerHTML=`<div class="card"><div class="bar"><span>ชุดเช็คลิสต์</span><select onchange="ST.ct=this.value;pChk()">${T.map(t=>`<option value="${t.id}" ${t.id===ST.ct?'selected':''}>${esc(t.machine_type)} (${cnt[t.id]||0} หัวข้อ)</option>`).join('')}</select><button onclick="chkExport()">ส่งออก Excel</button><button onclick="chkExportAll()">ส่งออกทุกชุด</button><button onclick="chkPrint()">พิมพ์แบบฟอร์มเปล่า</button>${isE()?`<button onclick="tplAdd()">+ ชุดใหม่</button>${ST.ct?'<button onclick="tplRename()">เปลี่ยนชื่อ</button><button onclick="tplCopy()">คัดลอกชุดนี้</button>':''}${ST.ct?'<button class="a" onclick="itemEdit()">+ เพิ่มหัวข้อตรวจ</button><button onclick="tplDel()">ลบประเภทนี้</button>':''}`:''}</div>
  <div class="mu" style="margin-bottom:8px">เครื่องจักรจะใช้ชุดที่ตรงกับ "ประเภทเครื่อง" ของมัน หรือชุดที่เลือกเฉพาะเครื่องที่หน้าเครื่องจักร (ทำทีละเครื่อง หรือติ๊กเลือกหลายเครื่อง) ใบงานที่สร้างแล้วเก็บสำเนาหัวข้อไว้ การแก้ไขภายหลังไม่กระทบใบงานเดิม</div>
  ${cats.map(c=>`<b>${esc(CATN[c]||c)}</b><div class="tw"><table>${I.filter(i=>i.category===c).map(i=>`<tr class="${i.is_active?'':'mu'}"><td>${i.sub_category?`<span class="mu">${esc(i.sub_category)}${i.work_state?' · '+(WSTATE[i.work_state]||''):''}</span><br>`:''}${esc(i.item_text)}${i.is_active?'':' (ปิดใช้งาน)'}${detHtml(i)}</td><td class="mu">${i.result_type==='value'?'ค่าที่วัด':'PASS/FAIL/N/A'}</td><td style="text-align:right">${isE()?`<button class="s" onclick="itemEdit('${i.id}')">แก้ไข</button> <button class="s" onclick="itemTog('${i.id}')">${i.is_active?'ปิดใช้งาน':'เปิดใช้งาน'}</button> <button class="s" onclick="itemDel('${i.id}')">ลบ</button>`:''}</td></tr>`).join('')}</table></div>`).join('<br>')||'<div class="mu">ยังไม่มีหัวข้อ</div>'}</div>`;
 }
+const RTL={value:'ค่าที่วัด',pass_fail:'PASS/FAIL/N/A'};
+function chkRow(t,i){return{'ชุดเช็คลิสต์':t?t.machine_type:'','หมวด':CATN[i.category]||i.category||'','หมวดย่อย':i.sub_category||'','สถานะเครื่องขณะตรวจ':WSTATE[i.work_state]||'','หัวข้อตรวจ':i.item_text||'','วิธีตรวจ':i.method||'','เครื่องมือ':i.tool||'','มาตรฐาน':i.standard||'','การแก้ไขเมื่อผิดปกติ':i.fix_action||'','ชนิดผลตรวจ':i.result_type==='value'?'ค่าที่วัด':'PASS/FAIL/N/A','ใช้งาน':i.is_active?'ใช้':'ปิด','ลำดับ':i.sort_order??''}}
+function chkFile(wb,name){XLSX.writeFile(wb,name+'_'+new Date().toISOString().slice(0,10)+'.xlsx')}
+function chkSheet(rows){const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:28},{wch:20},{wch:16},{wch:16},{wch:50},{wch:30},{wch:16},{wch:24},{wch:30},{wch:14},{wch:8},{wch:8}];return ws}
+function chkExport(){if(!xlReady())return;const t=ST.tpls.find(x=>x.id===ST.ct);if(!t||!ST.items.length)return toast('ชุดนี้ยังไม่มีหัวข้อ',true);
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,chkSheet(sortRes([...ST.items]).map(i=>chkRow(t,i))),'เช็คลิสต์');chkFile(wb,'CPMS_checklist_'+t.machine_type.replace(/[^A-Za-z0-9ก-๙]+/g,'_').slice(0,40));toast('ส่งออก '+ST.items.length+' หัวข้อแล้ว')}
+async function chkExportAll(){if(!xlReady())return;try{toast('กำลังดึงเช็คลิสต์ทุกชุด...');
+ const T=await Q(sb.from('checklist_templates').select('*').order('machine_type')),I=await all('checklist_items','*');
+ const byT={};I.forEach(i=>(byT[i.template_id]=byT[i.template_id]||[]).push(i));
+ const rows=[],sum=[];T.forEach(t=>{const L=sortRes([...(byT[t.id]||[])]);L.forEach(i=>rows.push(chkRow(t,i)));
+  sum.push({'ชุดเช็คลิสต์':t.machine_type,'จำนวนหัวข้อ (ใช้งาน)':L.filter(i=>i.is_active).length,'จำนวนเครื่องที่ผูกชุดนี้':C.machines.filter(m=>m.checklist_template_id===t.id).length,'สถานะชุด':t.is_active?'ใช้':'ปิด'})});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'สรุปชุด');XLSX.utils.book_append_sheet(wb,chkSheet(rows),'หัวข้อทั้งหมด');chkFile(wb,'CPMS_checklists_all');toast('ส่งออก '+T.length+' ชุด '+rows.length+' หัวข้อแล้ว')}catch(e){fail(e)}}
+function chkPrint(){const t=ST.tpls.find(x=>x.id===ST.ct),I=sortRes(ST.items.filter(i=>i.is_active));if(!t||!I.length)return toast('ชุดนี้ยังไม่มีหัวข้อใช้งาน',true);
+ const win=window.open('','_blank');if(!win)return toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up',true);
+ const e=esc,cats=[...new Set(I.map(i=>i.category))];let n=0;
+ const rows=cats.map(c=>`<tr class="g"><td colspan="7">${e(CATN[c]||c)}</td></tr>`+I.filter(i=>i.category===c).map(i=>{n++;const v=i.result_type==='value';return `<tr><td class="c">${n}</td><td>${i.sub_category||i.work_state?`<small>${e(i.sub_category||'')}${i.work_state?' · '+e(WSTATE[i.work_state]||''):''}</small><br>`:''}${e(i.item_text)}${detHtml(i,'dd')}</td><td class="c">${v?'':'☐'}</td><td class="c">${v?'':'☐'}</td><td class="c">${v?'':'☐'}</td><td></td><td></td></tr>`}).join('')).join('');
+ win.document.open();win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>แบบฟอร์มตรวจเช็ค ${e(t.machine_type)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet"><style>
+@page{size:A4;margin:12mm}body{font:12px/1.45 'Noto Sans Thai',sans-serif;color:#111;margin:0}.pg{max-width:190mm;margin:0 auto;padding:10px}
+.hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #12326a;padding-bottom:8px;margin-bottom:10px}.hd img{width:54px;height:54px;border-radius:50%}.hd h1{margin:0;font-size:18px;color:#12326a}.hd small{color:#555}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:8px 0 10px}.f div{border-bottom:1px dotted #555;padding:6px 0 1px}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #8a97b2;padding:4px 6px;vertical-align:top}th{background:#12326a;color:#fff;font-size:11px}td.c{text-align:center;width:34px}.g td{background:#dfe7f5;font-weight:700}
+small.dd,td small{color:#555;font-size:10px}thead{display:table-header-group}tr{break-inside:avoid}.g{break-after:avoid}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px;break-inside:avoid}.sg div{border-top:1px solid #111;padding-top:4px;text-align:center;margin-top:50px}
+.tb{padding:8px;background:#eee;margin-bottom:8px}@media print{.tb{display:none}}
+</style></head><body><div class="tb"><button onclick="print()">พิมพ์ / บันทึกเป็น PDF</button> <span>เลือก "Save as PDF" ที่ปลายทางของหน้าต่างพิมพ์</span></div><div class="pg">
+<div class="hd"><img src="${LOGO}"><div><h1>แบบฟอร์มตรวจเช็คการบำรุงรักษาเชิงป้องกัน</h1><small>${e(t.machine_type)} · Thai Summit Group · CPMS</small></div></div>
+<div class="f"><div>เครื่องจักร:</div><div>รหัสเครื่อง:</div><div>วันที่ตรวจ:</div><div>ผู้ปฏิบัติงาน:</div></div>
+<table><thead><tr><th>#</th><th>หัวข้อตรวจ</th><th>ผ่าน</th><th>ไม่ผ่าน</th><th>N/A</th><th style="width:70px">ค่าที่วัด</th><th style="width:28%">หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="sg"><div>ผู้ปฏิบัติงาน / วันที่</div><div>ผู้ตรวจสอบ / วันที่</div></div></div></body></html>`);win.document.close()}
 function tplAdd(){form('เพิ่มประเภทเครื่อง',[['machine_type','ชื่อประเภทเครื่อง *'],['name','ชื่อชุดเช็คลิสต์']],{},async o=>{if(!o.machine_type)return toast('ระบุประเภท',true);const r=await Q(sb.from('checklist_templates').insert({machine_type:o.machine_type,name:o.name||o.machine_type}).select().single());ST.ct=r.id;closeM();toast('สร้างประเภท "'+r.machine_type+'" แล้ว (ยังไม่มีหัวข้อ กด + เพิ่มหัวข้อตรวจ)');pChk()})}
 function tplRename(){const t=ST.tpls.find(x=>x.id===ST.ct);if(!t)return;
  form('เปลี่ยนชื่อชุดเช็คลิสต์',[['machine_type','ชื่อชุด *',null,null,1]],{machine_type:t.machine_type},async o=>{
