@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
+.wcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:12px}.wc{background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--c);border-radius:12px;padding:9px 12px;cursor:pointer}.wc:hover{background:#10264d}.wc.on{background:var(--sel);box-shadow:0 0 0 2px var(--c) inset}.wc small{color:var(--mu);display:block;font-size:12px}.wc b{font-size:26px;line-height:1.1;display:block;color:var(--c)}.wc .pc{height:4px;background:#0a1b3a;border-radius:3px;margin-top:6px;overflow:hidden}.wc .pc i{display:block;height:100%;background:var(--c)}.wc .pt{font-size:11px;color:var(--mu);margin-top:3px}
 :root{--bg:#050d1f;--sf:#0b1a38;--tx:#e8f0ff;--mu:#8fa6c8;--bd:#1b3358;--nv:#071530;--ac:#22b8f0;--bl:#2f80ff;--ok:#2fd27a;--wn:#f5a524;--er:#ff5a5f;--sel:#12294f;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 'Noto Sans Thai',system-ui,sans-serif;background:radial-gradient(1100px 520px at 75% -8%,#0e2f66 0,transparent 62%),var(--bg);background-attachment:fixed;color:var(--tx)}
 #app{display:flex;min-height:100vh}
@@ -534,10 +535,14 @@ function goWo(ws){ST.ws=ws;ST.month='all';ST.wq='';go('wo')}
 /* ---------- work orders ---------- */
 async function pWo(){
  ST.wos=await all('v_work_orders','*',q=>q.gte('planned_date',ST.year+'-01-01').lte('planned_date',ST.year+'-12-31').order('planned_date').order('id'));
- $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('wo')}${monthSel('woDraw()')}<select onchange="ST.ws=this.value;woDraw()"><option value="all">ทุกสถานะ</option>${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${ST.ws===k?'selected':''}>${v}</option>`).join('')}<option value="open" ${ST.ws==='open'?'selected':''}>ค้าง / ยังไม่เสร็จ</option><option value="overdue" ${ST.ws==='overdue'?'selected':''}>เลยกำหนด</option></select>
+ $('body').innerHTML=`<div id="wcs"></div><div class="card"><div class="bar">${yearSel('wo')}${monthSel('woDraw()')}<select id="wss" onchange="ST.ws=this.value;woDraw()"><option value="all">ทุกสถานะ</option>${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${ST.ws===k?'selected':''}>${v}</option>`).join('')}<option value="open" ${ST.ws==='open'?'selected':''}>ค้าง / ยังไม่เสร็จ</option><option value="overdue" ${ST.ws==='overdue'?'selected':''}>เลยกำหนด</option></select>
  <input placeholder="ค้นหาเลขที่ใบงาน / เครื่อง" value="${esc(ST.wq)}" oninput="ST.wq=this.value;woDraw()"></div><div class="tw" id="wv"></div></div>`;woDraw();
 }
-function woDraw(){const q=ST.wq.toLowerCase();let P;
+function woCards(){const el=$('wcs');if(!el)return;const M=ST.wos.filter(w=>ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month),n=M.length||1,cn=k=>M.filter(w=>w.status===k).length;
+ const D=[['all','ทั้งหมด',M.length,'#8fa6c8'],['planned','วางแผน',cn('planned'),'#8fa6c8'],['assigned','มอบหมายแล้ว',cn('assigned'),'#2f80ff'],['in_progress','กำลังดำเนินการ',cn('in_progress'),'#22b8f0'],['pending_review','รอตรวจสอบ',cn('pending_review'),'#f5a524'],['completed','เสร็จสิ้น',cn('completed'),'#2fd27a'],['overdue','เลยกำหนด',M.filter(w=>w.is_overdue).length,'#ff5a5f']],x=cn('cancelled');
+ el.innerHTML=`<div class="wcs">${D.map(([k,t,c,col])=>`<div class="wc ${ST.ws===k?'on':''}" style="--c:${col}" onclick="woCard('${k}')"><small>${t}</small><b>${c}</b><div class="pc"><i style="width:${Math.round(c/n*100)}%"></i></div><div class="pt">${Math.round(c/n*100)}%</div></div>`).join('')}</div><div class="mu" style="font-size:11px;margin:-6px 0 10px">"เลยกำหนด" นับซ้อนกับสถานะอื่น${x?` · ยกเลิก ${x} ใบ (รวมใน ทั้งหมด)`:''} · กดการ์ดอีกครั้งเพื่อยกเลิกตัวกรอง</div>`}
+function woCard(k){ST.ws=ST.ws===k?'all':k;const e=$('wss');if(e)e.value=ST.ws;woDraw()}
+function woDraw(){woCards();const q=ST.wq.toLowerCase();let P;
  const L=ST.wos.filter(w=>(ST.month==='all'||+w.planned_date.slice(5,7)-1===+ST.month)&&(ST.ws==='all'||(ST.ws==='overdue'?w.is_overdue:ST.ws==='open'?['planned','assigned','in_progress','pending_review'].includes(w.status):w.status===ST.ws))&&(!q||(w.wo_number+mname(w.machine_id)).toLowerCase().includes(q)));
  P=pageOf('wo',L,ST.year+'|'+ST.month+'|'+ST.ws+'|'+ST.wq);
  $('wv').innerHTML=`<table><tr><th>เลขที่ใบงาน</th><th>กำหนด</th><th>เครื่องจักร</th><th>คลาส</th><th>ช่าง</th><th>สถานะ</th><th></th></tr>${P.rows.map(w=>{const mine=isE()||(isT()&&MY&&w.technician_id===MY.id);
