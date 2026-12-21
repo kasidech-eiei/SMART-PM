@@ -12,6 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 .wcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:12px}.wc{background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--c);border-radius:12px;padding:9px 12px;cursor:pointer}.wc:hover{background:#10264d}.wc.on{background:var(--sel);box-shadow:0 0 0 2px var(--c) inset}.wc small{color:var(--mu);display:block;font-size:12px}.wc b{font-size:26px;line-height:1.1;display:block;color:var(--c)}.wc .pc{height:4px;background:#0a1b3a;border-radius:3px;margin-top:6px;overflow:hidden}.wc .pc i{display:block;height:100%;background:var(--c)}.wc .pt{font-size:11px;color:var(--mu);margin-top:3px}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}.stp{background:#071530;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}.stp.now{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}.stp h4{margin:0;font-size:14px}.stp h4 i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--bl);color:#fff;font-size:12px;margin-right:6px}.stp .nw{color:var(--ac);font-size:11px;font-weight:700}.stp .h{color:var(--mu);font-size:12px;flex:1}.stp button{width:100%}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{border:1px solid var(--bd);border-radius:12px;padding:1px 10px;font-size:12px;color:var(--mu)}.chips b{color:var(--tx)}details.dz{border:1px solid #5a2330;border-radius:10px;padding:8px 12px;margin:10px 0}details.dz summary{cursor:pointer;color:#ff8a8f}
 :root{--bg:#050d1f;--sf:#0b1a38;--tx:#e8f0ff;--mu:#8fa6c8;--bd:#1b3358;--nv:#071530;--ac:#22b8f0;--bl:#2f80ff;--ok:#2fd27a;--wn:#f5a524;--er:#ff5a5f;--sel:#12294f;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 'Noto Sans Thai',system-ui,sans-serif;background:radial-gradient(1100px 520px at 75% -8%,#0e2f66 0,transparent 62%),var(--bg);background-attachment:fixed;color:var(--tx)}
 #app{display:flex;min-height:100vh}
@@ -214,8 +215,8 @@ async function loadRef(){
  C.techs=await Q(sb.from('technicians').select('*').order('name'));
  try{C.tpls=await Q(sb.from('checklist_templates').select('id,machine_type,is_active').order('machine_type'))}catch(e){C.tpls=[]}
 }
-const MENU0=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT()?'แดชบอร์ดของฉัน':'ติดตามงานช่าง'],...(isT()?[]:[['plan','แผน PM']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง'],['sys','ระบบและสำรองข้อมูล']]:[])];
-const GROUPS=[['ภาพรวม',['dash','tech']],['งานบำรุงรักษา',['plan','wo','abn','ext']],['ข้อมูลหลัก',['mach','chk','parts','hist']],['ผู้ดูแลระบบ',['users','sys']]];
+const MENU0=()=>[...(isT()?[]:[['dash','แดชบอร์ด']]),['tech',isT()?'แดชบอร์ดของฉัน':'ติดตามงานช่าง'],...(isT()?[]:[['plan','แผน PM'],['sum','สรุปแผนรายปี']]),['wo',isT()?'งานของฉัน':'ใบงาน PM'],['abn','ความผิดปกติ'],['mach','เครื่องจักร'],['chk','เช็คลิสต์'],['parts','อะไหล่'],['hist','ประวัติเครื่อง'],['ext','PM ภายนอก'],...(isE()||ME.is_admin?[['users','ผู้ใช้และช่าง'],['sys','ระบบและสำรองข้อมูล']]:[])];
+const GROUPS=[['ภาพรวม',['dash','tech']],['งานบำรุงรักษา',['plan','sum','wo','abn','ext']],['ข้อมูลหลัก',['mach','chk','parts','hist']],['ผู้ดูแลระบบ',['users','sys']]];
 const MENU=MENU0;
 function shell(){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=LOGO;
  $('app').innerHTML=`<nav id="nav"></nav><main><header><h2 id="ttl"></h2><div class="bar uc"><span class="av">${esc(((ME.full_name||ME.email)[0]||'?').toUpperCase())}</span><span class="un"><b>${esc(ME.full_name||ME.email)}</b><small>${ME.is_admin?'Admin · ':''}${RL[ME.role]}</small></span>${ME.is_admin?`<select title="สลับบทบาทการทำงาน" onchange="swRole(this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ME.role===k?'selected':''}>ทำงานเป็น ${v}</option>`).join('')}</select>`:''}<button class="s" onclick="sigOpen()">ลายเซ็น</button><button class="s" onclick="logout()">ออกจากระบบ</button></div></header><div id="body"></div></main>`;
@@ -401,14 +402,58 @@ async function mImportGo(){const {ins,upd}=ST.imp;const b=$('impgo');b.disabled=
  else toast('นำเข้าสำเร็จ '+ok+' รายการ');pMach()}
 
 /* ---------- plans ---------- */
+
+/* ===== สรุปแผนรายปี: หน่วยงาน x กลุ่มเครื่อง x คลาส x เดือน (คำนวณจากฐานข้อมูล) ===== */
+const SDEPT=['PRS','WDS.1','WDS.2','PTS','PCS','TSGP-2','อื่นๆ'];
+function sDept(c){c=String(c||'').trim().toUpperCase();return c.startsWith('PR-')?'PRS':c.startsWith('PCS-')?'PCS':c.startsWith('P2-')?'TSGP-2':c.startsWith('W2-')?'WDS.2':c.startsWith('W-')?'WDS.1':c.startsWith('P-')?'PTS':'อื่นๆ'}
+function sGrp(c){return String(c||'').trim().toUpperCase().replace(/-\d+[A-Z]*$/,'')}
+async function pSum(){
+ const yr=ST.year,[pl,wo]=await Promise.all([all('pm_plans','machine_id,cycle_no,planned_date,status',q=>q.eq('plan_year',yr)),all('v_work_orders','machine_id,planned_date,status',q=>q.gte('planned_date',yr+'-01-01').lte('planned_date',yr+'-12-31'))]);
+ ST.sumD={pl:pl.filter(p=>p.status!=='cancelled'),wo:wo.filter(w=>w.status!=='cancelled')};ST.sd=ST.sd||'all';ST.sm=ST.sm||'plan';
+ $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('sum')}<select onchange="ST.sd=this.value;sumDraw()"><option value="all">ทุกหน่วยงาน</option>${SDEPT.map(d=>`<option ${ST.sd===d?'selected':''}>${d}</option>`).join('')}</select>
+ <select onchange="ST.sm=this.value;sumDraw()"><option value="plan" ${ST.sm==='plan'?'selected':''}>แสดง: จำนวนแผน</option><option value="done" ${ST.sm==='done'?'selected':''}>แสดง: ความคืบหน้า (เสร็จ/ใบงาน)</option></select><button onclick="sumExport()">ส่งออก Excel</button></div>
+ <div class="mu" style="margin:4px 0 8px">นับจากแผนและใบงานจริงในระบบ (ไม่รวมแผนที่ยกเลิก) · หน่วยงานและกลุ่มเครื่องดูจากรหัสเครื่อง เช่น PR-MP-04 อยู่กลุ่ม PR-MP หน่วยงาน PRS</div><div id="sumv" class="tw"></div></div><div id="sumw"></div>`;sumDraw();
+}
+function sumData(){const M=new Map(C.machines.map(m=>[m.id,m])),G=new Map();
+ const row=(m)=>{const code=(m.machine_code||'').trim().toUpperCase(),g=sGrp(code),k=g;if(!G.has(k))G.set(k,{g,d:sDept(code),n:0,cls:new Set(),pl:Array(12).fill(0),wo:Array(12).fill(0),dn:Array(12).fill(0)});return G.get(k)};
+ C.machines.filter(m=>m.status==='Active').forEach(m=>{const r=row(m);r.n++;r.cls.add(m.machine_class||'-')});
+ ST.sumD.pl.forEach(p=>{const m=M.get(p.machine_id);if(!m)return;row(m).pl[+p.planned_date.slice(5,7)-1]++});
+ ST.sumD.wo.forEach(w=>{const m=M.get(w.machine_id);if(!m)return;const r=row(m),i=+w.planned_date.slice(5,7)-1;r.wo[i]++;if(w.status==='completed')r.dn[i]++});
+ const co={A:0,B:1,C:2,'-':3};
+ return[...G.values()].sort((a,b)=>SDEPT.indexOf(a.d)-SDEPT.indexOf(b.d)||(co[[...a.cls].sort()[0]]??9)-(co[[...b.cls].sort()[0]]??9)||a.g.localeCompare(b.g))}
+function sumDraw(){const R=sumData().filter(r=>ST.sd==='all'||r.d===ST.sd),done=ST.sm==='done';
+ const cell=(r,i)=>done?(r.wo[i]?`<span class="${r.dn[i]===r.wo[i]?'ok':r.dn[i]?'wn':''}">${r.dn[i]}/${r.wo[i]}</span>`:''):(r.pl[i]||'');
+ const T=Array(12).fill(0),TD=Array(12).fill(0),TW=Array(12).fill(0);let tn=0,tp=0;
+ const body=R.map(r=>{r.pl.forEach((x,i)=>{T[i]+=x;TD[i]+=r.dn[i];TW[i]+=r.wo[i]});tn+=r.n;tp+=r.pl.reduce((a,b)=>a+b,0);const sp=r.pl.reduce((a,b)=>a+b,0),sw=r.wo.reduce((a,b)=>a+b,0),sd=r.dn.reduce((a,b)=>a+b,0);
+  return`<tr><td class="mu">${r.d}</td><td><b>${esc(r.g)}</b></td><td style="text-align:right">${r.n}</td><td>${[...r.cls].sort().join('/')}</td>${r.pl.map((_,i)=>`<td style="text-align:center">${cell(r,i)}</td>`).join('')}<td style="text-align:right"><b>${done?sd+'/'+sw:sp}</b></td></tr>`}).join('');
+ const sumP=T.reduce((a,b)=>a+b,0),sumW=TW.reduce((a,b)=>a+b,0),sumD=TD.reduce((a,b)=>a+b,0);
+ $('sumv').innerHTML=`<table><tr><th>หน่วยงาน</th><th>กลุ่มเครื่อง</th><th>จำนวน</th><th>คลาส</th>${MN.map(m=>`<th style="text-align:center">${m}</th>`).join('')}<th>รวม</th></tr>${body||'<tr><td colspan=17 class="mu">ไม่มีข้อมูล</td></tr>'}
+ <tr style="font-weight:700;background:#0a1d40"><td colspan=2>รวม</td><td style="text-align:right">${tn}</td><td></td>${T.map((x,i)=>`<td style="text-align:center">${done?TD[i]+'/'+TW[i]:x}</td>`).join('')}<td style="text-align:right">${done?sumD+'/'+sumW:sumP}</td></tr></table>`;
+ sumWarn()}
+function sumWarn(){const need={A:3,B:2,C:1},cnt=new Map(),M=new Map(C.machines.map(m=>[m.id,m]));
+ ST.sumD.pl.forEach(p=>cnt.set(p.machine_id,(cnt.get(p.machine_id)||0)+1));
+ const act=C.machines.filter(m=>m.status==='Active'),bad=act.filter(m=>need[m.machine_class]&&(cnt.get(m.id)||0)!==need[m.machine_class]),nocl=act.filter(m=>!m.machine_class),
+  seen=new Map(),dup=[];C.machines.forEach(m=>{const k=(m.machine_code||'').trim().toUpperCase();if(seen.has(k))dup.push(m.machine_code);else seen.set(k,1)}),
+  inact=[...cnt.keys()].filter(id=>{const m=M.get(id);return m&&m.status!=='Active'});
+ const L=(a,f)=>a.slice(0,40).map(f).join(', ')+(a.length>40?' …':'');
+ const sec=(t,a,f,h)=>`<details class="dz" style="border-color:${a.length?'#7a5a10':'#1b3358'}"><summary style="color:${a.length?'#f5a524':'#2fd27a'}">${a.length?'⚠ ':'✓ '}${t} (${a.length})</summary>${a.length?`<div class="mu" style="margin-top:6px">${h}</div><div style="word-break:break-word;margin-top:4px">${esc(L(a,f))}</div>`:''}</details>`;
+ $('sumw').innerHTML=`<div class="card"><b>ตรวจความผิดปกติของแผน</b>`+
+  sec('เครื่องที่จำนวนรอบแผนไม่ตรงคลาส (A=3, B=2, C=1)',bad,m=>`${m.machine_code}(${m.machine_class}:${cnt.get(m.id)||0})`,'เครื่องที่ใช้งานอยู่แต่มีรอบแผนมากหรือน้อยกว่าที่ควร')+
+  sec('เครื่องที่ใช้งานแต่ยังไม่ระบุคลาส',nocl,m=>m.machine_code,'จะไม่ถูกสร้างแผน (เครน/PM ภายนอกอาจไม่ต้องมีคลาส)')+
+  sec('รหัสเครื่องซ้ำ',dup,x=>x,'มีเครื่องที่รหัสเดียวกันมากกว่า 1 รายการ')+
+  sec('มีแผนแต่เครื่องไม่ใช่สถานะ Active',inact,id=>(M.get(id)||{}).machine_code,'เครื่อง Inactive/Disposed ที่ยังมีแผนอยู่')+`</div>`}
+function sumExport(){if(!xlReady())return;const R=sumData(),rows=R.map(r=>{const o={'หน่วยงาน':r.d,'กลุ่มเครื่อง':r.g,'จำนวน':r.n,'CLASS':[...r.cls].sort().join('/')};MN.forEach((m,i)=>o[m]=r.pl[i]||'');o['รวม']=r.pl.reduce((a,b)=>a+b,0);return o});
+ const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'สรุปแผน '+ST.year);XLSX.writeFile(wb,'CPMS_plan_summary_'+ST.year+'.xlsx');toast('ส่งออกแล้ว')}
 async function pPlan(){
  ST.plans=await all('pm_plans','*',q=>q.eq('plan_year',ST.year).order('planned_date').order('id'));
- $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('plan')}
- ${isE()?`<div class="grp"><small>1) สร้างแผน</small><button class="a" onclick="planGen()" title="สร้างให้เครื่องที่ใช้งานและมีคลาสทั้งหมด">สร้างแผนประจำปี (ทั้งโรงงาน)</button><button class="a" onclick="planPick()">สร้างแผนรายเครื่อง</button></div>
- <div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button>`:''}${isE()?`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`:isS()?`<div class="grp"><small>2) ส่ง / อนุมัติ / ออกใบงาน</small><button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button></div>`:''}${isE()?`<button class="p" onclick="woGen()">สร้างใบงานจากแผนที่อนุมัติ</button></div>
- <div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button><button onclick="planImport()">นำเข้าแผน Excel</button></div>
- <div class="grp"><small>ยกเลิก / ลบ</small><button class="d" id="pcan" onclick="planCancelSel()" disabled>ยกเลิกแผนที่เลือก (0)</button><button id="pres" onclick="planRestoreSel()" disabled>กู้คืนแผนที่ยกเลิก (0)</button><button class="d" onclick="planCancelAll()" title="ยกเลิกแผนทั้งหมดตามปีและเดือนที่เลือกในตัวกรอง">ยกเลิกทั้งหมดตามตัวกรอง</button><button class="d" id="pdel" onclick="planDelSel()" disabled>ลบแผนที่เลือก (0)</button></div>`:`<div class="grp"><small>เครื่องมือ</small><button onclick="planExport()">ส่งออกแผน Excel</button></div>`}
- <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button></div>
+ const cn=k=>ST.plans.filter(p=>p.status===k).length,nd=cn('draft'),np=cn('pending_approval'),na=cn('approved'),nc=cn('cancelled'),now=!ST.plans.length?1:nd?2:np?3:na?4:0;
+ const stp=(n,t,h,b)=>`<div class="stp ${now===n?'now':''}"><h4><i>${n}</i>${t}</h4>${now===n?'<div class="nw">▶ ทำขั้นนี้ต่อ</div>':''}<div class="h">${h}</div>${b}</div>`;
+ $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('plan')}<div class="chips"><span>ร่าง <b>${nd}</b></span><span>รออนุมัติ <b>${np}</b></span><span>อนุมัติแล้ว <b>${na}</b></span><span>ยกเลิก <b>${nc}</b></span></div>
+ <button onclick="ST.mode=ST.mode==='table'?'cal':'table';planDraw()">มุมมอง: ${ST.mode==='table'?'ตาราง':'ปฏิทิน'}</button><button onclick="planExport()">ส่งออก Excel</button>${isE()?`<button onclick="planImport()">นำเข้า Excel</button>`:''}</div>
+ ${isE()?`<div class="stps">${stp(1,'สร้างแผน','ทำปีละครั้ง สร้างให้ทุกเครื่องที่ใช้งานและมีคลาส (A/B/C) แล้ว',`<button class="a" onclick="planGen()">สร้างแผนทั้งโรงงาน</button><button onclick="planPick()">สร้างรายเครื่อง</button>`)}${stp(2,'ส่งขออนุมัติ','ส่งแผนสถานะ "ร่าง" ('+nd+' รายการ) เข้าสู่การอนุมัติ',`<button class="a" onclick="planSubmit()">ส่งขออนุมัติทั้งปี</button>`)}${stp(3,'อนุมัติ','อนุมัติแผนที่ "รออนุมัติ" ('+np+' รายการ) เลือกเดือนด้านล่างเพื่ออนุมัติเฉพาะเดือน',`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`)}${stp(4,'ออกใบงาน','สร้างใบงานจากแผนที่ "อนุมัติแล้ว" ('+na+' รายการ) ช่างจะเห็นงานทันที',`<button class="p" onclick="woGen()">สร้างใบงานจากแผน</button>`)}</div>
+ <details class="dz"><summary>ยกเลิก / ลบแผน (ใช้ด้วยความระวัง)</summary><div class="mu" style="margin:6px 0">ติ๊กช่องหน้าแถวในตารางด้านล่างก่อน แล้วกดปุ่ม · "ยกเลิก" กู้คืนได้ · "ลบ" ลบถาวร (ลบได้เฉพาะแผนที่เป็นร่างหรือยกเลิกแล้ว)</div><div class="bar"><button class="d" id="pcan" onclick="planCancelSel()" disabled>ยกเลิกแผนที่เลือก (0)</button><button id="pres" onclick="planRestoreSel()" disabled>กู้คืนแผนที่ยกเลิก (0)</button><button class="d" onclick="planCancelAll()" title="ยกเลิกแผนทั้งหมดตามปีและเดือนที่เลือกในตัวกรอง">ยกเลิกทั้งหมดตามตัวกรอง</button><button class="d" id="pdel" onclick="planDelSel()" disabled>ลบแผนที่เลือก (0)</button></div></details>`
+ :isS()?`<div class="stps">${stp(3,'อนุมัติ','อนุมัติแผนที่ "รออนุมัติ" ('+np+' รายการ)',`<button class="p" onclick="planApprove()">อนุมัติแผนที่รออยู่</button>`)}</div>`:''}
+ <div class="mu" style="margin:8px 0 4px"><b>ค้นหา / กรอง</b> · ตัวกรองเดือนใช้กับปุ่มอนุมัติและออกใบงานด้วย ถ้าเลือกเดือน ระบบทำเฉพาะเดือนนั้น</div>
  <div class="bar"><input placeholder="ค้นหาเครื่องจักร" value="${esc(ST.q)}" oninput="ST.q=this.value;planDraw()">${monthSel('planDraw()')}
  <select onchange="ST.cls=this.value;planDraw()"><option value="all">ทุกคลาส</option>${['A','B','C'].map(c=>`<option ${ST.cls===c?'selected':''}>${c}</option>`).join('')}</select>
  <select onchange="ST.tech=this.value;planDraw()"><option value="all">ทุกช่าง</option>${techOpts().map(([i,n])=>`<option value="${i}" ${ST.tech===i?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
@@ -967,7 +1012,7 @@ async function techDel(id){const t=C.techs.find(x=>x.id===id);if(!confirm('ล�
 async function techLink(id,u){try{await Q(sb.from('technicians').update({user_id:u||null}).eq('id',id));await loadRef();toast('ผูกบัญชีแล้ว')}catch(e){fail(e);pUsers()}}
 async function techAct(id,v){try{await Q(sb.from('technicians').update({is_active:v}).eq('id',id));await loadRef()}catch(e){fail(e);pUsers()}}
 
-const PAGES={tech:pTech,dash:pDash,mach:pMach,plan:pPlan,wo:pWo,abn:pAbn,parts:pParts,hist:pHist,ext:pExt,chk:pChk,users:pUsers,sys:pUsers};
+const PAGES={tech:pTech,dash:pDash,mach:pMach,plan:pPlan,wo:pWo,abn:pAbn,parts:pParts,hist:pHist,ext:pExt,chk:pChk,users:pUsers,sys:pUsers,sum:pSum};
 $('md').addEventListener('click',e=>{if(e.target.id==='md')closeM()});
 boot();
 
