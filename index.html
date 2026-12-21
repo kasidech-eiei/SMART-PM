@@ -410,9 +410,8 @@ function sGrp(c){return String(c||'').trim().toUpperCase().replace(/-\d+[A-Z]*$/
 async function pSum(){
  const yr=ST.year,[pl,wo]=await Promise.all([all('pm_plans','machine_id,cycle_no,planned_date,status',q=>q.eq('plan_year',yr)),all('v_work_orders','machine_id,planned_date,status',q=>q.gte('planned_date',yr+'-01-01').lte('planned_date',yr+'-12-31'))]);
  ST.sumD={pl:pl.filter(p=>p.status!=='cancelled'),wo:wo.filter(w=>w.status!=='cancelled')};ST.sd=ST.sd||'all';ST.sm=ST.sm||'plan';
- $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('sum')}<select onchange="ST.sd=this.value;sumDraw()"><option value="all">ทุกหน่วยงาน</option>${SDEPT.map(d=>`<option ${ST.sd===d?'selected':''}>${d}</option>`).join('')}</select>
- <select onchange="ST.sm=this.value;sumDraw()"><option value="plan" ${ST.sm==='plan'?'selected':''}>แสดง: จำนวนแผน</option><option value="done" ${ST.sm==='done'?'selected':''}>แสดง: ความคืบหน้า (เสร็จ/ใบงาน)</option></select><button onclick="sumExport()">ส่งออก Excel</button></div>
- <div class="mu" style="margin:4px 0 8px">นับจากแผนและใบงานจริงในระบบ (ไม่รวมแผนที่ยกเลิก) · หน่วยงานและกลุ่มเครื่องดูจากรหัสเครื่อง เช่น PR-MP-04 อยู่กลุ่ม PR-MP หน่วยงาน PRS</div><div id="sumv" class="tw"></div></div><div id="sumw"></div>`;sumDraw();
+ $('body').innerHTML=`<div class="card"><div class="bar">${yearSel('sum')}<select onchange="ST.sm=this.value;sumDraw()"><option value="plan" ${ST.sm==='plan'?'selected':''}>แสดง: จำนวนแผน</option><option value="done" ${ST.sm==='done'?'selected':''}>แสดง: ความคืบหน้า (เสร็จ/ใบงาน)</option></select><button onclick="sumExport()">ส่งออก Excel (ทุกชีต)</button></div>
+ <div class="bar" id="sumtabs" style="margin-top:6px"></div><div id="sumv" class="tw"></div></div><div id="sumw"></div>`;sumDraw();
 }
 function sumData(){const M=new Map(C.machines.map(m=>[m.id,m])),G=new Map();
  const row=(m)=>{const code=(m.machine_code||'').trim().toUpperCase(),g=sGrp(code),k=g;if(!G.has(k))G.set(k,{g,d:sDept(code),n:0,cls:new Set(),pl:Array(12).fill(0),wo:Array(12).fill(0),dn:Array(12).fill(0)});return G.get(k)};
@@ -421,14 +420,20 @@ function sumData(){const M=new Map(C.machines.map(m=>[m.id,m])),G=new Map();
  ST.sumD.wo.forEach(w=>{const m=M.get(w.machine_id);if(!m)return;const r=row(m),i=+w.planned_date.slice(5,7)-1;r.wo[i]++;if(w.status==='completed')r.dn[i]++});
  const co={A:0,B:1,C:2,'-':3};
  return[...G.values()].sort((a,b)=>SDEPT.indexOf(a.d)-SDEPT.indexOf(b.d)||(co[[...a.cls].sort()[0]]??9)-(co[[...b.cls].sort()[0]]??9)||a.g.localeCompare(b.g))}
-function sumDraw(){const R=sumData().filter(r=>ST.sd==='all'||r.d===ST.sd),done=ST.sm==='done';
+const sumV=(g,k)=>Array.from({length:12},(_,i)=>g.reduce((a,r)=>a+r[k][i],0));
+function sumRows(d){const R=sumData();if(d==='all')return SDEPT.map(x=>{const g=R.filter(r=>r.d===x);return{name:x==='PRS'?'PRS.':x,n:g.reduce((a,r)=>a+r.n,0),cls:'',pl:sumV(g,'pl'),wo:sumV(g,'wo'),dn:sumV(g,'dn')}}).filter(r=>r.n||r.pl.some(x=>x));
+ return R.filter(r=>r.d===d).map(r=>({name:r.g,n:r.n,cls:[...r.cls].map(c=>c==='-'?'*':c).sort((a,b)=>(a==='*')-(b==='*')||a.localeCompare(b)).join('/'),pl:r.pl,wo:r.wo,dn:r.dn}))}
+const sumTitle=d=>d==='all'?'ALL (ทุกหน่วยงาน)':d;
+function sumDraw(){const d=ST.sd,done=ST.sm==='done',rows=sumRows(d),yr=ST.year,sm=a=>a.reduce((x,y)=>x+y,0);
+ $('sumtabs').innerHTML=['all',...SDEPT].map(x=>`<button class="${x===d?'a':'s'}" onclick="ST.sd='${x}';sumDraw()">${x==='all'?'ALL':x}</button>`).join('');
  const cell=(r,i)=>done?(r.wo[i]?`<span class="${r.dn[i]===r.wo[i]?'ok':r.dn[i]?'wn':''}">${r.dn[i]}/${r.wo[i]}</span>`:''):(r.pl[i]||'');
- const T=Array(12).fill(0),TD=Array(12).fill(0),TW=Array(12).fill(0);let tn=0,tp=0;
- const body=R.map(r=>{r.pl.forEach((x,i)=>{T[i]+=x;TD[i]+=r.dn[i];TW[i]+=r.wo[i]});tn+=r.n;tp+=r.pl.reduce((a,b)=>a+b,0);const sp=r.pl.reduce((a,b)=>a+b,0),sw=r.wo.reduce((a,b)=>a+b,0),sd=r.dn.reduce((a,b)=>a+b,0);
-  return`<tr><td class="mu">${r.d}</td><td><b>${esc(r.g)}</b></td><td style="text-align:right">${r.n}</td><td>${[...r.cls].sort().join('/')}</td>${r.pl.map((_,i)=>`<td style="text-align:center">${cell(r,i)}</td>`).join('')}<td style="text-align:right"><b>${done?sd+'/'+sw:sp}</b></td></tr>`}).join('');
- const sumP=T.reduce((a,b)=>a+b,0),sumW=TW.reduce((a,b)=>a+b,0),sumD=TD.reduce((a,b)=>a+b,0);
- $('sumv').innerHTML=`<table><tr><th>หน่วยงาน</th><th>กลุ่มเครื่อง</th><th>จำนวน</th><th>คลาส</th>${MN.map(m=>`<th style="text-align:center">${m}</th>`).join('')}<th>รวม</th></tr>${body||'<tr><td colspan=17 class="mu">ไม่มีข้อมูล</td></tr>'}
- <tr style="font-weight:700;background:#0a1d40"><td colspan=2>รวม</td><td style="text-align:right">${tn}</td><td></td>${T.map((x,i)=>`<td style="text-align:center">${done?TD[i]+'/'+TW[i]:x}</td>`).join('')}<td style="text-align:right">${done?sumD+'/'+sumW:sumP}</td></tr></table>`;
+ const T=sumV(rows,'pl'),TW=sumV(rows,'wo'),TD=sumV(rows,'dn'),tn=sm(rows.map(r=>r.n)),us=ME.full_name||ME.email||'',td=fd(new Date().toISOString().slice(0,10));
+ $('sumv').innerHTML=`<div class="bar" style="justify-content:space-between;align-items:flex-start;margin:8px 0"><div><b style="font-size:16px">แผนบำรุงรักษาเชิงป้องกัน (PM) ประจำปี ${yr} · ${esc(sumTitle(d))}</b><div class="mu">WIS-Q-085-040</div></div>
+ <div class="mu" style="text-align:right;font-size:12px">ISSUED DATE: ${td} · ISSUED BY: ${esc(us)}<br>APPROVED DATE: - · APPROVED BY: -</div></div>
+ <table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการเครื่องจักร</th><th rowspan=2>จำนวน</th><th rowspan=2>CLASS</th><th colspan=12 style="text-align:center">ปี ${yr}</th><th rowspan=2>รวม</th></tr><tr>${MN.map(m=>`<th style="text-align:center">${m}</th>`).join('')}</tr>
+ ${rows.map((r,k)=>`<tr><td class="mu">${k+1}</td><td><b>${esc(r.name)}</b></td><td style="text-align:right">${r.n}</td><td>${esc(r.cls)}</td>${r.pl.map((_,i)=>`<td style="text-align:center">${cell(r,i)}</td>`).join('')}<td style="text-align:right"><b>${done?sm(r.dn)+'/'+sm(r.wo):sm(r.pl)}</b></td></tr>`).join('')||'<tr><td colspan=17 class="mu">ไม่มีข้อมูล</td></tr>'}
+ <tr style="font-weight:700;background:#0a1d40"><td></td><td>รวมต่อเดือน</td><td></td><td></td>${T.map((x,i)=>`<td style="text-align:center">${done?TD[i]+'/'+TW[i]:x}</td>`).join('')}<td style="text-align:right">${done?sm(TD)+'/'+sm(TW):sm(T)}</td></tr>
+ <tr style="font-weight:700"><td colspan=2>รวม (จำนวนเครื่อง)</td><td style="text-align:right">${tn}</td><td colspan=14></td></tr></table><div class="mu" style="font-size:11px;margin-top:4px">F-MTN-009-1</div>`;
  sumWarn()}
 function sumWarn(){const need={A:3,B:2,C:1},cnt=new Map(),M=new Map(C.machines.map(m=>[m.id,m]));
  ST.sumD.pl.forEach(p=>cnt.set(p.machine_id,(cnt.get(p.machine_id)||0)+1));
@@ -442,8 +447,13 @@ function sumWarn(){const need={A:3,B:2,C:1},cnt=new Map(),M=new Map(C.machines.m
   sec('เครื่องที่ใช้งานแต่ยังไม่ระบุคลาส',nocl,m=>m.machine_code,'จะไม่ถูกสร้างแผน (เครน/PM ภายนอกอาจไม่ต้องมีคลาส)')+
   sec('รหัสเครื่องซ้ำ',dup,x=>x,'มีเครื่องที่รหัสเดียวกันมากกว่า 1 รายการ')+
   sec('มีแผนแต่เครื่องไม่ใช่สถานะ Active',inact,id=>(M.get(id)||{}).machine_code,'เครื่อง Inactive/Disposed ที่ยังมีแผนอยู่')+`</div>`}
-function sumExport(){if(!xlReady())return;const R=sumData(),rows=R.map(r=>{const o={'หน่วยงาน':r.d,'กลุ่มเครื่อง':r.g,'จำนวน':r.n,'CLASS':[...r.cls].sort().join('/')};MN.forEach((m,i)=>o[m]=r.pl[i]||'');o['รวม']=r.pl.reduce((a,b)=>a+b,0);return o});
- const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'สรุปแผน '+ST.year);XLSX.writeFile(wb,'CPMS_plan_summary_'+ST.year+'.xlsx');toast('ส่งออกแล้ว')}
+function sumExport(){if(!xlReady())return;const yr=ST.year,wb=XLSX.utils.book_new(),sm=a=>a.reduce((x,y)=>x+y,0),us=ME.full_name||ME.email||'',td=fd(new Date().toISOString().slice(0,10));
+ ['all',...SDEPT].forEach(d=>{const rows=sumRows(d);if(d!=='all'&&!rows.length)return;
+  const A=[['แผนบำรุงรักษาเชิงป้องกัน (PM) ประจำปี '+yr+' · '+sumTitle(d)],['ISSUED DATE',td,'','ISSUED BY',us,'','APPROVED DATE','','APPROVED BY',''],[],['ลำดับ','รายการเครื่องจักร','จำนวน','CLASS','ปี '+yr,...Array(11).fill(''),'รวม'],['','','','',...MN,'']];
+  rows.forEach((r,k)=>A.push([k+1,r.name,r.n,r.cls,...r.pl.map(x=>x||''),sm(r.pl)]));
+  A.push(['','รวมต่อเดือน','','',...sumV(rows,'pl'),sm(sumV(rows,'pl'))]);A.push(['รวม (จำนวนเครื่อง)','',sm(rows.map(r=>r.n))]);A.push([],['WIS-Q-085-040']);
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:8},{wch:22},{wch:8},{wch:8},...Array(12).fill({wch:6}),{wch:8}];ws['!merges']=[{s:{r:3,c:4},e:{r:3,c:15}}];XLSX.utils.book_append_sheet(wb,ws,d==='all'?'ALL':d)});
+ XLSX.writeFile(wb,'CPMS_plan_summary_'+yr+'.xlsx');toast('ส่งออกแล้ว')}
 async function pPlan(){
  ST.plans=await all('pm_plans','*',q=>q.eq('plan_year',ST.year).order('planned_date').order('id'));
  const cn=k=>ST.plans.filter(p=>p.status===k).length,nd=cn('draft'),np=cn('pending_approval'),na=cn('approved'),nc=cn('cancelled'),now=!ST.plans.length?1:nd?2:np?3:na?4:0;
